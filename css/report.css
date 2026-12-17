@@ -1,0 +1,104 @@
+/* Styles for the generated report. Sizes come from the college template (CSS variables
+   set in the generated document). Paged.js splits the content into A4 pages. */
+
+body { font-family: var(--font); font-size: var(--body); line-height: var(--lh); color: #000; }
+/* guideline: justified, 6 pt before and after, no extra blank lines */
+p { margin: 6pt 0; text-align: justify; orphans: 2; widows: 2; }
+p:empty { display: none; }
+ul, ol { margin: 6pt 0; padding-left: 0.35in; }
+li { margin-bottom: 3pt; text-align: justify; }
+img { max-width: 100%; }
+
+/* every major part starts on a new page */
+.front, .chapter, .back { break-before: page; }
+
+/* ---------- title page ---------- */
+/* height = A4 (11.69in) minus top and bottom margins, with a little slack */
+.title-page { display: flex; flex-direction: column; justify-content: space-between; height: 9.5in;
+  text-align: center; font-weight: bold; line-height: 1.3; }
+.tp-a, .tp-report { font-size: 16pt; }
+.tp-on { font-size: 14pt; margin-top: 8pt; }
+.tp-title { font-size: 18pt; margin-top: 10pt; }
+.tp-14 { font-size: 14pt; }
+.tp-12 { font-size: 12pt; }
+.tp-degree { font-size: 18pt; }
+.tp-in { font-size: 11pt; }
+.tp-branch { font-size: 16pt; }
+.tp-students { font-size: 14pt; margin-top: 2pt; }
+.tp-under { font-size: 16pt; }
+.tp-logo { display: block; height: 1in; width: auto; margin: 0 auto 8pt; }
+.tp-logo + div { margin-top: 2pt; }
+.title-page.inside { break-before: page; }
+.tp-group div + .tp-logo { margin-top: 14pt; }
+
+/* ---------- front matter ---------- */
+/* guideline spacing: 6 pt before and after, no extra blank lines — headings included */
+.fm-title { text-align: center; font-size: var(--h); font-weight: bold; margin: 0 0 6pt; }
+.fm-body { font-size: var(--front); line-height: var(--lh-front); }
+/* guideline: 1.5 line spacing for declaration, certificate, acknowledgement and abstract */
+.declaration, .certificate, .ack, .abstract-page { line-height: var(--lh-front); }
+/* one signature block under another, as in the college format */
+.sig-grid { margin-top: 18pt; font-size: 12pt; line-height: 1.3; }
+.sig { margin-bottom: 12pt; break-inside: avoid; }
+.auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26pt 30pt; margin-top: 30pt; font-size: 12pt; line-height: 1.3; break-inside: avoid; }
+.auth-grid > div:nth-child(even) { text-align: right; }
+.cert-sign { display: flex; justify-content: space-between; margin-top: 80pt; font-size: 14pt; }
+.cert-sign > div:last-child { text-align: center; font-size: 12pt; }
+.abstract p, .abstract li { font-style: italic; }
+
+/* ---------- table of contents & lists ---------- */
+.toc-page-label { text-align: right; font-weight: bold; margin: 0 0 6pt; }
+.toc-list { list-style: none; padding: 0; margin: 0; }
+.toc-list li { margin: 0; text-align: left; }
+.toc-list a { display: flex; align-items: baseline; color: inherit; text-decoration: none; }
+.toc-list .t { flex: 0 1 auto; }
+.toc-list .dots { flex: 1 1 auto; border-bottom: 1.2px dotted #000; margin: 0 6pt; min-width: 20pt; transform: translateY(-3pt); }
+.toc-list .pg { flex: none; min-width: 24pt; text-align: right; }
+.toc .toc-l1 { margin-top: 4pt; }
+.toc .toc-l1.toc-front + .toc-l1:not(.toc-front) { margin-top: 16pt; }
+.toc .toc-l2 { padding-left: 0.35in; }
+.toc-list .toc-l2 { line-height: 1.6; }
+table.pairs { border-collapse: collapse; font-size: var(--list); }
+table.pairs td { padding: 4pt 0; vertical-align: top; }
+table.pairs td:first-child { width: 1.6in; padding-right: 16pt; }
+
+/* ---------- chapters ---------- */
+.chapter-head { text-align: center; margin-bottom: 6pt; text-transform: uppercase; }
+.chapter-no { font-size: var(--h); font-weight: bold; margin-bottom: 6pt; }
+.chapter-title { font-size: var(--h); font-weight: bold; margin: 0; }
+/* guideline: section 12 pt bold UPPERCASE; subsection 12 pt italic, capitalised */
+h2.sec { font-size: var(--sub); font-weight: bold; text-transform: uppercase; margin: 6pt 0; break-after: avoid; }
+h3.subsec { font-size: 12pt; font-weight: normal; font-style: italic; margin: 6pt 0; break-after: avoid; }
+
+/* equations: centred, number (chapter.n) on the right */
+.eq { display: flex; align-items: center; margin: 8pt 0; break-inside: avoid; }
+.eq-body { flex: 1; text-align: center; }
+.eq-no { flex: none; min-width: 40pt; text-align: right; }
+
+table { border-collapse: collapse; margin: 4pt auto 12pt; font-size: 11pt; line-height: 1.3; max-width: 100%; }
+td, th { border: 1px solid #000; padding: 4pt 6pt; vertical-align: top; text-align: left; }
+th { font-weight: bold; }
+tr { break-inside: avoid; }
+td p, th p { margin: 0; text-align: left; }
+.tbl-caption { text-align: center; font-weight: bold; font-size: 11pt; margin: 6pt 0; break-after: avoid; }
+
+figure.fig { margin: 12pt 0; text-align: center; break-inside: avoid; }
+figure.fig img { max-height: 7in; object-fit: contain; }
+figure.fig figcaption { font-size: 11pt; font-weight: bold; margin-top: 6pt; }
+
+.sdg-table th, .sdg-targets thead th { background: #fce4d6; text-align: center; }
+.sdg-targets tbody th { background: #fef2ea; }
+.sdg-table, .sdg-targets { width: 100%; }
+.nowrap { white-space: nowrap; }
+.sdg-label { margin-top: 10pt; }
+
+/* ---------- back matter ---------- */
+.ref { display: flex; gap: 8pt; margin-bottom: 6pt; text-align: justify; }
+.ref-no { flex: none; min-width: 26pt; }
+.paper-page { break-before: page; text-align: center; }
+.paper-page.first { break-before: avoid; }
+.paper-page img { max-height: 9.3in; object-fit: contain; }
+.paper-page.first img { max-height: 8.4in; }
+
+/* The on-screen preview styles (grey background, toolbar) are added by
+   js/report-runtime.js after pagination, because Paged.js drops @media screen rules. */

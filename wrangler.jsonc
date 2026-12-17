@@ -1,0 +1,10 @@
+{
+  // Static site: Cloudflare serves this folder as-is (see .assetsignore), no Worker script needed.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "project-report-maker",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "none"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "report-maker",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5173",
+        "--directory",
+        "C:/Users/ps265/Desktop/Project_Report_Project"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "report-maker-verify",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5174",
+        "--directory",
+        "C:/Users/ps265/Desktop/Project_Report_Project"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "report-maker-style",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5181",
+        "--directory",
+        "C:/Users/ps265/Desktop/Project_Report_Project"
+      ],
+      "port": 5181,
+      "autoPort": false
+    }
+  ]
+}
