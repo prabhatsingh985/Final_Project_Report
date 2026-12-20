@@ -36,10 +36,9 @@ import Faq from './Faq.astro';
       <h2>Select your college</h2>
       <p>Start with a ready-made template that follows your college’s <strong>major project</strong> guidelines.</p>
       <div class="mt-auto grid gap-3.5">
-        <div class="relative">
-          <select id="college" class="h-13 w-full appearance-none truncate rounded-xl border border-control bg-white pr-10 pl-4 text-[15px] font-medium focus:border-brand" aria-label="Your college"></select>
-          <Icon name="down" size={18} class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted" />
-        </div>
+        <select id="college" class="h-13 w-full min-w-0 rounded-xl border border-control bg-white px-4 text-[15px] font-medium focus:border-brand open:border-brand" aria-label="Your college">
+          <button type="button"><selectedcontent></selectedcontent></button>
+        </select>
         <button type="button" id="start-college" class="btn primary big" disabled>Start my report <Icon name="right" /></button>
       </div>
     </div>

@@ -4,6 +4,7 @@
 @source "../scripts";
 @import "./start.css";
 @import "./editor.css";
+@import "./dropdowns.css";
 
 @font-face {
   font-family: "DM Sans";
@@ -61,10 +62,6 @@
   .btn.subtle { @apply border-transparent bg-tint text-brand hover:bg-violet-100; }
   .icon-btn { @apply grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-base text-muted hover:border-violet-200 hover:bg-tint hover:text-brand; }
   .danger:hover { @apply border-red-200 bg-red-50 text-red-700; }
-  .menu-list > * { @apply flex items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-violet-50 focus-within:bg-violet-50; }
-  .menu-list svg { @apply mt-0.5 shrink-0; }
-  .menu-list small { @apply mt-1 block text-xs font-normal text-muted; }
-  #draft-menu[open] summary svg:last-child { transform: rotate(180deg); }
   #save-status.bad { @apply absolute inset-x-0 top-full bg-red-50 px-4 py-2 text-center text-sm text-red-800; }
   .drop {
     @apply relative flex min-h-[118px] flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-[#bfaefb] bg-[#faf9ff] p-3 text-center text-[15px] text-[#494763] hover:border-brand hover:bg-tint;
@@ -87,7 +84,6 @@ body:has(.layout:not(.home)) #show-guide { display: none; }
 }
 @media (width < 40rem) {
   body:has(.layout:not(.home)) .brand-title { display: none; }
-  body:has(.layout:not(.home)) .menu-list { position: fixed; top: 62px; right: 12px; }
 }
 @media (width < 28rem) {
   .brand-title { font-size: 15px; }

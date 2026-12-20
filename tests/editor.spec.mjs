@@ -262,6 +262,29 @@ test('file picker error leaves the drop zone available for a replacement guideli
   await expect(page.locator('#upload-status')).toBeEmpty();
 });
 
+test('mobile dropdowns fit the viewport and retain keyboard selection', async ({ page }) => {
+  test.skip(!await page.evaluate(() => CSS.supports('appearance: base-select')), 'Platform uses its native picker');
+  await page.setViewportSize({ width: 360, height: 740 });
+  const college = page.getByRole('combobox', { name: 'Your college' });
+  await college.click();
+  await expect(college.locator('option:checked')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await page.locator('#start-college').click();
+  const jump = page.getByRole('combobox', { name: 'Go to step' });
+  await jump.click();
+  const options = jump.locator('option');
+  expect(await options.evaluateAll(items => items.every(item => {
+    const rect = item.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && item.scrollWidth <= item.clientWidth;
+  }))).toBe(true);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.card h1')).toHaveText('Abstract');
+  await jump.selectOption('sec-ch-methodology');
+  await expect(jump.locator('selectedcontent')).toContainText('Methodology');
+  expect(await jump.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test('small screens fit all steps and manual setup', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   async function fits() {

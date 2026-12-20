@@ -27,6 +27,10 @@ import { editChapters } from './chapters.js';
   // ---------- small DOM helper ----------
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);
+    // Give the selected label its own box so long titles truncate before the arrow.
+    if (tag === 'select' && CSS.supports('appearance: base-select')) {
+      el.append(h('button', { type: 'button' }, h('selectedcontent')));
+    }
     for (const [k, v] of Object.entries(props || {})) {
       if (v == null || v === false) continue;
       if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
