@@ -262,15 +262,30 @@ test('file picker error leaves the drop zone available for a replacement guideli
   await expect(page.locator('#upload-status')).toBeEmpty();
 });
 
+test('the draft menu stays opaque and inside the mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 346, height: 770 });
+  for (const screen of ['home', 'editor']) {
+    if (screen === 'editor') await page.locator('#start-college').click();
+    await page.locator('#draft-menu summary').click();
+    const menu = page.locator('#draft-menu .menu-list');
+    await expect(menu).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
+});
+
 test('mobile dropdowns fit the viewport and retain keyboard selection', async ({ page }) => {
   test.skip(!await page.evaluate(() => CSS.supports('appearance: base-select')), 'Platform uses its native picker');
   await page.setViewportSize({ width: 360, height: 740 });
   const college = page.getByRole('combobox', { name: 'Your college' });
+  await expect(college).toHaveCSS('appearance', 'base-select');
   await college.click();
   await expect(college.locator('option:checked')).toBeInViewport();
   await page.keyboard.press('Escape');
   await page.locator('#start-college').click();
   const jump = page.getByRole('combobox', { name: 'Go to step' });
+  await expect(jump).toHaveCSS('appearance', 'base-select');
   await jump.click();
   const options = jump.locator('option');
   expect(await options.evaluateAll(items => items.every(item => {

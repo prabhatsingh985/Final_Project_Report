@@ -1,11 +1,4 @@
-@utility dropdown-panel {
-  @apply rounded-2xl border border-line bg-white p-1.5 text-ink;
-  box-shadow: 0 12px 36px -8px #2414542e, 0 3px 8px #2414540a;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #c9bdfa transparent;
-}
+@reference "./global.css";
 
 @layer components {
   #main select { @apply truncate transition-colors hover:border-violet-300; }
@@ -27,7 +20,11 @@
     }
     select:open::picker-icon { @apply mt-1 mb-0 rotate-225 border-brand; }
     select::picker(select) {
-      @apply dropdown-panel;
+      @apply rounded-2xl border border-line bg-white p-1.5 text-ink shadow-lg;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #c9bdfa transparent;
       width: anchor-size(width);
       max-height: min(22rem, 44dvh);
       margin-block: 7px;
@@ -40,7 +37,7 @@
     }
     .fig-card select::picker(select) { min-width: 10rem; }
     .jump::picker(select) {
-      max-height: clamp(40dvh, 100dvh - 14rem, 38rem);
+      max-height: clamp(40dvh, 100dvh - 12rem, 38rem);
       position-area: bottom span-left;
       position-try-fallbacks: flip-block;
     }
@@ -55,14 +52,11 @@
     select option::checkmark { @apply order-last ml-auto shrink-0 font-bold; }
   }
 
-  .menu-list { @apply dropdown-panel; max-height: calc(100dvh - 6rem); }
+  .menu-list { max-height: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
   .menu-list > * { @apply flex items-start gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm font-semibold hover:bg-violet-50 focus-within:bg-violet-50; }
   .menu-list svg { @apply mt-0.5 shrink-0 text-brand; }
   .menu-list small { @apply mt-1 block text-xs font-normal text-muted; }
   .menu-list #btn-reset { @apply hover:bg-red-50 focus-within:bg-red-50; }
   .menu-list #btn-reset svg { color: inherit; }
   #draft-menu[open] summary svg:last-child { transform: rotate(180deg); }
-  @media (width < 40rem) {
-    body:has(.layout:not(.home)) .menu-list { position: fixed; top: 62px; right: 12px; }
-  }
 }

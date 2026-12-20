@@ -4,7 +4,6 @@
 @source "../scripts";
 @import "./start.css";
 @import "./editor.css";
-@import "./dropdowns.css";
 
 @font-face {
   font-family: "DM Sans";
