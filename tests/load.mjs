@@ -11,14 +11,14 @@ const rate = 1700;
 const target = seconds * rate;
 const assets = readdirSync('dist/_astro');
 const paths = [
-  '/', '/report.html', '/mark.svg', '/assets/its/its-logo.png', '/assets/its/aktu-logo.png',
+  '/', '/editor/', '/preview/', '/mark.svg', '/assets/its/its-logo.png', '/assets/its/aktu-logo.png',
   ...assets.map(file => '/_astro/' + file),
   '/js/vendor/pdfjs/pdf.min.js', '/js/vendor/pdfjs/pdf.worker.min.js',
 ];
-const sizes = new Map(paths.map(path => [path, statSync(path === '/' ? 'dist/index.html' : 'dist' + path).size]));
+const sizes = new Map(paths.map(path => [path, statSync('dist' + path + (path.endsWith('/') ? 'index.html' : '')).size]));
 // One guideline PDF and one report preview per ten initial visits.
 const visits = Array.from({ length: 10 }, () => [
-  '/', '/mark.svg', ...assets.filter(name => /^(index|shared|plus-|dm-)/.test(name)).map(file => '/_astro/' + file),
+  '/', '/mark.svg', ...assets.filter(name => !/^(preview\.|paged\.)/.test(name)).map(file => '/_astro/' + file),
 ]).flat();
 const mix = [...visits, ...paths.filter(path => !visits.includes(path))];
 const host = '127.0.0.1';

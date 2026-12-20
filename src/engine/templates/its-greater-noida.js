@@ -3,7 +3,7 @@
  *
  * A template is pure data plus a few text builders. The editor and the renderer are
  * shared by every college, so adding a college means adding one file like this one
- * and a <script> tag in index.html.
+ * and an import in shared.js.
  *
  * Text builders receive values that are already HTML-escaped.
  */
@@ -17,8 +17,8 @@
       inline: 'Dr. A.P.J. Abdul Kalam Technical University, Lucknow',
     },
     logos: {
-      college: 'assets/its/its-logo.png',
-      university: 'assets/its/aktu-logo.png',
+      college: '/assets/its/its-logo.png',
+      university: '/assets/its/aktu-logo.png',
     },
     degree: 'Bachelor of Technology',
     maxStudents: 4,

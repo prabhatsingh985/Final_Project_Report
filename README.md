@@ -1,6 +1,6 @@
 # Project Report Maker
 
-A B.Tech report editor built with Astro and Tailwind CSS 4. Astro builds two static HTML pages. Students edit their reports, read college guidelines and generate PDFs in their own browsers. There is no application server, login or database.
+A B.Tech report editor built with Astro and Tailwind CSS 4. Astro builds static pages for the start screen (`/`), editor (`/editor/`) and report preview (`/preview/`). Students edit their reports, read college guidelines and generate PDFs in their own browsers. There is no application server, login or database.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Open the local URL printed by Astro. To check the production build, run `npm run
 1. Choose the built-in I.T.S Engineering College template, upload guidelines or a sample report, or set up a custom format by hand.
 2. Check the format and add project details. Paste chapters from Word or Google Docs. The editor keeps bold, italic, lists and tables while the college template controls the typography.
 3. Add diagrams to sections. Figures and tables are numbered by chapter. A line like `Table: Comparison of methods` immediately before a table supplies its caption.
-4. Choose **Download PDF → Preview my report**. Check the generated front pages, contents and numbering. Use **Download PDF** in the preview and choose **Save as PDF** in the print dialog.
+4. Select **Preview** at the top of the editor. If title-page details are missing, choose **Edit details** or **Preview anyway**. Check the report, then select **Download PDF** and choose **Save as PDF** in the print dialog. **Back to editor** returns to your work.
 
 Guidelines can be text PDFs, DOCX, TXT or a classmate's JSON format. Check the extracted margins, font, spacing, chapters, word limits and certificate wording in **College format**. Scanned PDFs need a text version. **Save format file** exports the format separately from the draft.
 
@@ -28,17 +28,17 @@ Browser storage is limited. If the editor warns that images are too large to aut
 
 | Path | Responsibility |
 | --- | --- |
-| `src/pages/index.astro` | Editor and start page |
+| `src/pages/index.astro`, `src/pages/editor.astro` | Start and editor routes sharing the same workspace |
 | `src/components/` | Navigation, instructions, start choices, illustrations and page examples |
 | `src/styles/` | Tailwind theme, responsive layouts and generated editor controls |
 | `src/scripts/editor.js` | Step navigation, existing form logic, uploads and draft storage |
 | `src/engine/shared.js` | Registers templates and shared utilities for both pages |
 | `src/engine/` | Paste cleanup, college formats, guideline parsing, HTML rendering, Paged.js and print rules |
-| `src/pages/report.astro` | Standalone `report.html` preview with the original print stylesheet |
+| `src/pages/preview.astro` | Paginated report with a screen-only download toolbar |
 | `public/assets/` and `public/js/vendor/pdfjs/` | College logos and PDF.js at the paths the engine expects |
 | `tests/` | Browser regression tests and a local HTTP load test |
 
-To add a college, copy `src/engine/templates/its-greater-noida.js` with a new ID and update the names, logos, chapters, signatories and fixed text. Put logos under `public/assets/<college>/` and import the template once in `src/engine/shared.js`.
+To add a college, copy `src/engine/templates/its-greater-noida.js` with a new ID and update the names, logos, chapters, signatories and fixed text. Put logos under `public/assets/<college>/`, reference them as `/assets/<college>/…` and import the template once in `src/engine/shared.js`.
 
 ## Hosting and traffic
 

@@ -1,0 +1,48 @@
+---
+import reportStyles from '../engine/report.css?raw';
+import previewStyles from '../styles/preview.css?raw';
+import Icon from '../components/Icon.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <meta name="robots" content="noindex" />
+    <title>Project Report</title>
+    <!-- Paged.js reads these rules itself, so keep them out of Vite's CSS pipeline. -->
+    <style is:inline set:html={reportStyles}></style>
+    <style is:inline data-pagedjs-ignore set:html={previewStyles}></style>
+    <script>
+      import '../engine/shared.js';
+      import '../engine/render.js';
+      import '../engine/report-runtime.js';
+      import pagedUrl from '../engine/vendor/paged.polyfill.js?url';
+
+      // Load the original classic script after the report has registered PagedConfig.
+      const script = document.createElement('script');
+      script.src = pagedUrl;
+      script.onerror = () => window.__reportFail('The page layout engine could not be loaded.');
+      document.head.append(script);
+    </script>
+  </head>
+  <body>
+    <template id="preview-ui">
+      <div class="rp-status" role="status">
+        <div>
+          <img src="/mark.svg" alt="" width="42" height="44" />
+          <strong>Preparing your report…</strong>
+          <p class="rp-reason" hidden></p>
+          <a class="rp-back" href="/editor/" hidden><Icon name="back" size={17} /> Back to editor</a>
+        </div>
+      </div>
+      <header class="rp-toolbar">
+        <a class="rp-back" href="/editor/"><Icon name="back" size={18} /> Back to editor</a>
+        <div class="rp-summary"><strong>Report preview</strong><span class="rp-count"></span></div>
+        <span class="rp-tip">Choose <b>Save as PDF</b> in the print window.</span>
+        <button type="button"><Icon name="download" size={18} /> Download PDF</button>
+      </header>
+    </template>
+  </body>
+</html>

@@ -40,11 +40,18 @@ test('start page, instructions, and local draft controls', async ({ page }) => {
   await page.locator('#btn-export').click();
   const saved = await readFile(await (await download).path());
   expect(JSON.parse(saved).details.title).toBe('Campus navigation');
-  page.on('dialog', dialog => dialog.accept());
+  await expect(page).toHaveURL('/editor/');
   await page.locator('#draft-menu summary').click();
   await page.locator('#btn-reset').click();
+  await expect(page.getByRole('dialog', { name: 'Start a new report?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.rte-count')).toContainText('6 words');
+  await page.locator('#draft-menu summary').click();
+  await page.locator('#btn-reset').click();
+  await page.getByRole('button', { name: 'Start new report' }).click();
   await expect(page.getByLabel('Project title')).toHaveValue('');
   await page.locator('#input-import').setInputFiles({ name: 'draft.json', mimeType: 'application/json', buffer: saved });
+  await page.getByRole('button', { name: 'Replace draft' }).click();
   await expect(page.getByLabel('Project title')).toHaveValue('Campus navigation');
 });
 
@@ -61,9 +68,8 @@ test('built-in template restores a version 1 draft, paginates and prints', async
   await page.locator('.sub-block .rte-body').first().fill('A campus navigation system.');
   await page.locator('.figs input').first().setInputFiles('public/assets/its/its-logo.png');
   await expect(page.locator('.fig-card')).toHaveCount(1);
-  await page.locator('#btn-generate-top').click();
   const popup = page.waitForEvent('popup');
-  await page.getByRole('button', { name: /Preview my report/ }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
   const preview = await popup;
   await expect(preview.locator('.rp-toolbar')).toBeVisible({ timeout: 15000 });
   await expect(preview.locator('.tp-title').first()).toHaveText('Campus map');
@@ -72,8 +78,12 @@ test('built-in template restores a version 1 draft, paginates and prints', async
   await expect(preview.locator('.pagedjs_page .fig figcaption').first()).toContainText('Figure 1.1');
   await expect(preview.locator('[data-pg-for]').first()).not.toBeEmpty();
   expect(await preview.locator('.pagedjs_page').count()).toBeGreaterThan(10);
-  const pdf = await preview.pdf({ preferCSSPageSize: true });
-  expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
+  await checkCover(preview);
+  await preview.evaluate(() => { window.print = () => { window.printRequested = true; }; });
+  await preview.getByRole('button', { name: 'Download PDF' }).click();
+  expect(await preview.evaluate(() => window.printRequested)).toBe(true);
+  await Promise.all([preview.waitForEvent('close'), preview.getByRole('link', { name: 'Back to editor' }).click()]);
+  await expect(page.locator('.sub-block .rte-body').first()).toHaveText('A campus navigation system.');
 });
 
 test('read PDF guidelines on demand and pass custom settings to the preview', async ({ page, context }) => {
@@ -90,10 +100,17 @@ test('read PDF guidelines on demand and pass custom settings to the preview', as
   await page.getByLabel('Project title').fill('Custom report');
   await expect(page.locator('#save-status')).toHaveText('✓ Saved');
   // Same-tab fallback if pop-ups are blocked.
-  await page.goto('/report.html?t=1');
+  await page.evaluate(() => { window.open = () => null; });
+  await page.locator('#btn-preview').click();
+  await page.getByRole('button', { name: 'Preview anyway' }).click();
+  await expect(page).toHaveURL('/preview/');
   await expect(page.locator('.rp-toolbar')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.tp-title').first()).toHaveText('Custom report');
   await expect(page.locator('.title-page').first()).toContainText(/City Institute/i);
+  await checkCover(page);
+  await page.getByRole('link', { name: 'Back to editor' }).click();
+  await expect(page).toHaveURL('/editor/');
+  await expect(page.getByLabel('Project title')).toHaveValue('Custom report');
 });
 
 test('file picker error leaves the drop zone available for a replacement guideline', async ({ page }) => {
@@ -128,9 +145,98 @@ test('small screens fit all steps and manual setup', async ({ page }) => {
   await page.locator('#manual').click();
   await expect(page.locator('#sec-format')).toBeVisible();
   await fits();
-  await page.locator('header a').click();
-  await page.locator('#guidelines input').setInputFiles({
-    name: 'format.json', mimeType: 'application/json', buffer: Buffer.from('{"v":1,"college":"Test College"}'),
-  });
-  await expect(page.getByLabel('College name')).toHaveValue('Test College');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeInViewport();
+  await fits();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sec-format')).toBeVisible();
 });
+
+async function checkCover(preview) {
+  await expect(preview).toHaveURL('/preview/');
+  await expect(preview.locator('.rp-toolbar')).toBeVisible({ timeout: 15000 });
+  await expect(preview.locator('.title-page')).toHaveCount(1);
+  await expect(preview.locator('.pagedjs_page').nth(1)).toContainText('DECLARATION');
+  await expect(preview.locator('[data-pg-for="fm-declaration"]')).toHaveText('i');
+  await expect(preview.locator('[data-pg-for="ch-1"]')).toHaveText('1');
+  // Read the printed document as well. Screen layout and print layout can differ.
+  const pdf = await preview.pdf({ preferCSSPageSize: true });
+  const texts = await preview.evaluate(async data => {
+    const pdfjs = await import('/js/vendor/pdfjs/pdf.min.js');
+    pdfjs.GlobalWorkerOptions.workerSrc = '/js/vendor/pdfjs/pdf.worker.min.js';
+    const doc = await pdfjs.getDocument({ data: Uint8Array.from(atob(data), c => c.charCodeAt(0)), isEvalSupported: false }).promise;
+    const result = [];
+    for (const n of [1, 2]) {
+      const text = await (await doc.getPage(n)).getTextContent();
+      result.push(text.items.map(item => item.str).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    await doc.destroy();
+    return result;
+  }, pdf.toString('base64'));
+  expect(texts[0]).toMatch(/PROJECT REPORT/);
+  expect(texts[0]).not.toContain('Download PDF');
+  // Chromium can emit the Roman footer before the heading in PDF text order.
+  expect(texts[1]).toMatch(/^(?:i )?DECLARATION/);
+}
+
+test('legacy bookmarks, browser history and the single preview action', async ({ page }) => {
+  await page.goto('/index.html#start');
+  await expect(page).toHaveURL('/');
+  await page.locator('#start-college').click();
+  await expect(page).toHaveURL('/editor/');
+  await page.locator('.side-link').filter({ hasText: 'Review' }).click();
+  await expect(page.getByRole('button', { name: /preview/i })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /download pdf/i })).toHaveCount(0);
+  await expect(page.getByText('Download PDF')).not.toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#sec-details')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#sec-review')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#sec-review')).toBeVisible();
+  await page.locator('#btn-preview').click();
+  await expect(page.locator('#prompt-items li')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.locator('#sec-details')).toBeVisible();
+  await page.goto('/index.html#sec-generate');
+  await expect(page).toHaveURL('/editor/');
+  await expect(page.locator('#sec-review')).toBeVisible();
+});
+
+test('a malformed draft and section removal use in-page dialogs', async ({ page }) => {
+  await page.locator('#input-import').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await expect(page.getByRole('dialog')).toContainText('Couldn’t open');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.locator('#start-college').click();
+  await page.locator('.side-link').filter({ hasText: '1. Introduction' }).click();
+  const section = page.locator('.sub-block').first();
+  await section.locator('.rte-body').fill('Keep this section.');
+  await section.getByTitle('Remove this section').click();
+  await expect(page.getByRole('dialog')).toContainText('Remove section 1.1?');
+  await page.keyboard.press('Escape');
+  await expect(section.locator('.rte-body')).toHaveText('Keep this section.');
+  await section.getByTitle('Remove this section').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText('Keep this section.')).toHaveCount(0);
+});
+
+for (const source of ['DOCX', 'TXT', 'JSON', 'manual']) {
+  test(source + ' format produces a single cover before the declaration', async ({ page }) => {
+    const input = page.locator('#guidelines input');
+    if (source === 'manual') await page.locator('#manual').click();
+    if (source === 'DOCX') await input.setInputFiles('tests/fixtures/guidelines.docx');
+    if (source === 'TXT') await input.setInputFiles({ name: 'rules.txt', mimeType: 'text/plain', buffer: Buffer.from('Arial, A4, 1.5 line spacing') });
+    if (source === 'JSON') await input.setInputFiles({ name: 'format.json', mimeType: 'application/json', buffer: Buffer.from('{"v":1,"college":"Test College"}') });
+    if (source === 'JSON') await expect(page.getByLabel('College name')).toHaveValue('Test College');
+    if (source === 'DOCX' || source === 'TXT') await expect(page.locator('.found')).toContainText('Arial');
+    await expect(page.locator('#sec-format')).toBeVisible();
+    const popup = page.waitForEvent('popup');
+    await page.locator('#btn-preview').click();
+    await page.getByRole('button', { name: 'Preview anyway' }).click();
+    const preview = await popup;
+    await checkCover(preview);
+    await preview.setViewportSize({ width: 360, height: 800 });
+    await expect(preview.getByRole('button', { name: 'Download PDF' })).toBeInViewport();
+    await expect.poll(() => preview.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+}

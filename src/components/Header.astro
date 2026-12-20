@@ -4,7 +4,7 @@ import Guide from './Guide.astro';
 ---
 <header class="topbar sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur-md">
   <div class="mx-auto flex h-17 max-w-[1272px] items-center justify-between gap-3 px-4 sm:h-19 sm:px-8 lg:px-12">
-    <a href="#start" class="flex items-center gap-2.5 font-display text-[17px] leading-tight font-extrabold tracking-[-0.045em] sm:text-[21px]" aria-label="Project Report Maker home">
+    <a href="/" id="home-link" class="flex items-center gap-2.5 font-display text-[17px] leading-tight font-extrabold tracking-[-0.045em] sm:text-[21px]" aria-label="Project Report Maker home">
       <img class="w-8 sm:w-9" src="/mark.svg" alt="" width="36" height="38" />
       <span class="brand-title">Project Report Maker</span>
     </a>
@@ -31,8 +31,8 @@ import Guide from './Guide.astro';
           </button>
         </div>
       </details>
-      <button type="button" class="btn primary" id="btn-generate-top">
-        <Icon name="download" size={17} /> Download PDF
+      <button type="button" class="btn primary" id="btn-preview">
+        <Icon name="eye" size={18} /> Preview
       </button>
     </div>
   </div>

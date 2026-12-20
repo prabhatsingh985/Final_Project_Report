@@ -1,0 +1,71 @@
+@media screen {
+  html { background: #f2f2fa; scroll-padding-top: 110px; }
+  body { margin: 0; }
+  .pagedjs_pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding-block: calc(98px / var(--preview-scale, 1)) 40px;
+    zoom: var(--preview-scale, 1);
+  }
+  .pagedjs_page { background: white; box-shadow: 0 3px 18px #23195416; }
+  .rp-toolbar, .rp-status {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    font: 15px/1.45 system-ui, sans-serif;
+    color: #191a34;
+  }
+  .rp-toolbar {
+    bottom: auto;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 14px clamp(16px, 4vw, 72px);
+    background: white;
+    border-bottom: 1px solid #e5e4f0;
+  }
+  .rp-back:not([hidden]), .rp-toolbar button, .rp-summary {
+    display: inline-flex;
+    gap: 9px;
+    align-items: center;
+  }
+  .rp-back { font-size: 14px; font-weight: 600; color: #5d37de; text-decoration: none; }
+  .rp-back:hover { text-decoration: underline; }
+  .rp-summary { margin-right: auto; padding-left: 22px; border-left: 1px solid #dedcec; }
+  .rp-count { border-radius: 16px; background: #f1eeff; color: #5833cf; font-size: 13px; font-weight: 600; padding: 3px 10px; }
+  .rp-tip { color: #5c607a; font-size: 14px; }
+  .rp-toolbar button {
+    font: 600 15px/1.4 system-ui, sans-serif;
+    background: #653de6;
+    box-shadow: 0 3px 7px #5023c71e;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
+    cursor: pointer;
+  }
+  .rp-toolbar button:hover { background: #522bd3; }
+  .rp-status { display: grid; place-items: center; padding: 24px; background: #f2f2fa; text-align: center; }
+  .rp-status > div { max-width: 380px; padding: 32px; background: white; border-radius: 22px; box-shadow: 0 6px 32px #23195410; }
+  .rp-status strong { display: block; margin-top: 12px; font-size: 20px; letter-spacing: -.03em; }
+  .rp-reason { margin: 12px 0 20px; color: #5c607a; overflow-wrap: anywhere; text-align: center; }
+}
+
+@media screen and (max-width: 960px) {
+  .rp-toolbar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; padding: 10px 12px; }
+  .rp-summary { justify-self: center; padding: 0; border: none; margin: 0; }
+  .rp-tip { grid-column: 1 / -1; grid-row: 2; text-align: center; font-size: 13px; }
+  .rp-toolbar button { padding: 10px 12px; font-size: 14px; }
+}
+@media screen and (max-width: 560px) {
+  .rp-summary strong, .rp-toolbar button svg { display: none; }
+  .rp-back { font-size: 13px; }
+}
+@media screen and (max-width: 375px) {
+  .rp-summary { visibility: hidden; width: 0; overflow: hidden; }
+}
+@media print {
+  .rp-toolbar, .rp-status { display: none !important; }
+}

@@ -15,7 +15,7 @@
   let pdfjsPromise = null;
   function loadPdfJs() {
     if (!pdfjsPromise) {
-      const base = new URL('js/vendor/pdfjs/', document.baseURI).href;
+      const base = new URL('/js/vendor/pdfjs/', document.baseURI).href;
       pdfjsPromise = import(base + 'pdf.min.js').then((lib) => {
         lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
         return lib;

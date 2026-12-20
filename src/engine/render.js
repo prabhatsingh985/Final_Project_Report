@@ -1,6 +1,6 @@
 /*
  * Turns the editor state + a college template into the report's HTML.
- * report.html paginates it in the browser with Paged.js (A4 pages, page numbers,
+ * The preview paginates it in the browser with Paged.js (A4 pages, page numbers,
  * table of contents) and it is saved as a PDF through the browser's print dialog.
  */
 (function () {
@@ -14,7 +14,7 @@
     return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
   }
 
-  // Returns { title, css, body } for report.html to put in place before paginating.
+  // Returns { title, css, body } for the preview to put in place before paginating.
   // Fill in anything an older or hand-edited draft lacks, so building never throws.
   function withDefaults(state) {
     const s = Object.assign({}, state);
@@ -233,9 +233,6 @@
       front.push(`<section class="front ${cls || ''}" id="${id}"${front.length ? '' : ' data-front-start'}><h1 class="fm-title">${title}</h1>${body}</section>`);
     };
 
-    // Guideline order: Cover Page, then Inside Cover Page (same content), then Declaration.
-    const insideCover = titlePage.replace('<section class="title-page">', '<section class="title-page inside">');
-
     frontSection('fm-declaration', 'DECLARATION', `
       <p class="fm-body">${t.text.declaration({ studentsInline: studentsInline || '……………………' })}</p>
       <div class="sig-grid">${sigBlocks}</div>
@@ -388,7 +385,7 @@
     return {
       title: (d.title || 'Project Report').trim(),
       css: pageCSS,
-      body: [titlePage, insideCover, front.join('\n'), tocHTML, lists.join('\n'), chapters.join('\n'), back.join('\n')].join('\n'),
+      body: [titlePage, front.join('\n'), tocHTML, lists.join('\n'), chapters.join('\n'), back.join('\n')].join('\n'),
     };
   }
 

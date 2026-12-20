@@ -1,0 +1,45 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog id="prompt" aria-labelledby="prompt-title" aria-describedby="prompt-description prompt-items"
+  class="m-auto w-[min(92vw,29rem)] overflow-auto rounded-3xl border border-line bg-white text-ink shadow-2xl backdrop:bg-[#191436]/40 backdrop:backdrop-blur-[3px]">
+  <form method="dialog" class="p-6 sm:p-8">
+    <div class="flex items-start justify-between">
+      <div class="prompt-icon grid size-12 place-items-center rounded-2xl">
+        <Icon name="eye" class="for-preview" size={25} />
+        <Icon name="trash" class="for-remove" size={24} />
+        <Icon name="warning" class="for-warning" size={24} />
+      </div>
+      <button value="cancel" aria-label="Close" class="grid size-9 place-items-center rounded-full text-muted hover:bg-slate-100 hover:text-ink">
+        <Icon name="close" size={21} />
+      </button>
+    </div>
+    <h2 id="prompt-title" class="mt-5 font-display text-[23px] leading-tight font-extrabold tracking-tight"></h2>
+    <p id="prompt-description" class="mt-2.5 text-[15px] leading-relaxed text-muted wrap-anywhere"></p>
+    <ul id="prompt-items" class="mt-4 grid gap-2 rounded-xl bg-[#f7f6ff] p-4 text-sm font-medium empty:hidden sm:grid-cols-2"></ul>
+    <div class="mt-6 flex flex-col-reverse justify-end gap-2.5 sm:flex-row">
+      <button id="prompt-secondary" class="btn" value="secondary"></button>
+      <button id="prompt-action" class="btn primary" value="confirm"></button>
+    </div>
+  </form>
+</dialog>
+<style>
+  .prompt-icon { background: var(--color-tint); color: var(--color-brand); }
+  [data-kind="remove"] .prompt-icon { background: #ffebef; color: #cb2b48; }
+  [data-kind="warning"] .prompt-icon { background: #fff3d7; color: #ad5c00; }
+  [data-kind="remove"] #prompt-action { background: #c82442; box-shadow: 0 3px 6px #c8244220; }
+  [data-kind="remove"] #prompt-action:hover { background: #ac1734; }
+  .prompt-icon :global(svg) { display: none; }
+  [data-kind="preview"] :global(.for-preview),
+  [data-kind="remove"] :global(.for-remove),
+  [data-kind="warning"] :global(.for-warning) { display: block; }
+  #prompt-items :global(li) { display: flex; align-items: center; gap: .6rem; }
+  #prompt-items :global(li)::before { content: ""; width: 6px; height: 6px; background: #9273ee; border-radius: 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: reveal .16s ease-out; }
+    @keyframes reveal {
+      from { transform: translateY(6px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  }
+</style>

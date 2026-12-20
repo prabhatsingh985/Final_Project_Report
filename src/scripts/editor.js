@@ -2,6 +2,8 @@
  * Editor page. No accounts, no server: the draft lives in this browser's storage and
  * can be saved to / opened from a .json file to move it between computers or teammates.
  */
+import { ask, confirmRemoval, notice } from './prompt.js';
+
 (function () {
   const { sanitizeHTML, textToHTML, countWords } = window.ReportUtil;
   const TEMPLATES = window.REPORT_TEMPLATES;
@@ -147,13 +149,16 @@
     saveTimer = setTimeout(persist, 600);
   }
   function persist() {
+    let saved = false;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saved = true;
       setStatus("✓ Saved");
     } catch (e) {
       setStatus('Too many images to keep in the browser. Use My draft → Save to a file so you don’t lose them.', true);
     }
     updateSidebarMarks();
+    return saved;
   }
 
   function exportDraft() {
@@ -168,19 +173,25 @@
 
   function importDraft(file) {
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onerror = () => notice('Couldn’t open the draft', 'Check that the file is available on this device and try again.');
+    reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result);
         if (data && data.customFormat) data.customFormat = CF.normalizeFormat(data.customFormat);
         const t = CF.resolveTemplate(data);
         if (!t) throw new Error('This draft is for a college this site doesn’t have.');
-        if (!confirm('Replace everything on this page with the draft file?')) return;
+        const answer = await ask({
+          title: 'Replace your current draft?',
+          message: `Opening “${file.name}” will replace the report saved in this browser. Save a copy first if you want to keep it.`,
+          actionLabel: 'Replace draft',
+        });
+        if (answer !== 'confirm') return;
         template = t;
         state = normalize(data, t);
         renderAll();
         persist();
       } catch (e) {
-        alert('Could not open that file. ' + (e.message || ''));
+        await notice('Couldn’t open the draft', 'Choose a JSON draft saved from My draft. A college format file belongs in Upload your guidelines.');
       }
     };
     reader.readAsText(file);
@@ -326,7 +337,7 @@
           try {
             const src = await readImage(file);
             blk.figures.push({ id: uid(), src, caption: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), width: '100' });
-          } catch (err) { alert(`Could not read ${file.name}.`); }
+          } catch (err) { await notice('Couldn’t read the image', `“${file.name}” could not be opened. Try a PNG or JPEG image.`); }
         }
         e.target.value = '';
         draw();
@@ -467,8 +478,8 @@
             h('button', { type: 'button', class: 'icon-btn', title: 'Move down', onclick: () => { moveItem(ch.subsections, i, 1); drawSubs(); save(); } }, '↓'),
             h('button', {
               type: 'button', class: 'icon-btn danger', title: 'Remove this section',
-              onclick: () => {
-                if ((s.html || s.figures.length) && !confirm(`Remove section ${n}.${i + 1} and its content?`)) return;
+              onclick: async () => {
+                if ((s.html || s.figures.length) && !await confirmRemoval(`section ${n}.${i + 1}`)) return;
                 ch.subsections.splice(i, 1); drawSubs(); save();
               },
             }, '✕')),
@@ -534,7 +545,7 @@
       onchange: async (e) => {
         const files = Array.from(e.target.files || []).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
         for (const f of files) {
-          try { state.paperPages.push({ id: uid(), src: await readImage(f) }); } catch (err) { alert(`Could not read ${f.name}.`); }
+          try { state.paperPages.push({ id: uid(), src: await readImage(f) }); } catch (err) { await notice('Couldn’t read the image', `“${f.name}” could not be opened. Try a PNG or JPEG image.`); }
         }
         e.target.value = '';
         drawPages();
@@ -573,8 +584,8 @@
             h('button', { type: 'button', class: 'icon-btn', title: 'Move down', onclick: () => { moveItem(state.appendices, i, 1); drawApps(); save(); } }, '↓'),
             h('button', {
               type: 'button', class: 'icon-btn danger', title: 'Remove appendix',
-              onclick: () => {
-                if ((a.html || a.figures.length) && !confirm(`Remove Appendix ${letter(i)} and its content?`)) return;
+              onclick: async () => {
+                if ((a.html || a.figures.length) && !await confirmRemoval(`Appendix ${letter(i)}`)) return;
                 state.appendices.splice(i, 1); drawApps(); save();
               },
             }, '✕')),
@@ -593,39 +604,30 @@
         appWrap));
   }
 
-  // The steps that are still empty, so the last page can point to them.
-  function missingItems() {
+  function missingDetails() {
     const d = state.details;
-    const out = [];
-    const need = [
-      [!d.title.trim(), 'Project title'],
-      [!d.students.some((s) => s.name.trim()), 'Student names'],
-      [!d.branch.trim(), 'Branch'],
-      [!d.supervisor.trim(), 'Guide’s name'],
-    ];
-    for (const [empty, label] of need) if (empty) out.push({ label, step: 'sec-details' });
-    for (const st of steps) {
-      if (st.id === 'sec-details' || !st.done || st.done()) continue;
-      out.push({ label: st.label, step: st.id });
-    }
-    return out;
+    return [
+      !d.title.trim() && 'Project title',
+      !d.students.some(s => s.name.trim()) && 'Student names',
+      !d.branch.trim() && 'Branch',
+      !d.supervisor.trim() && 'Guide’s name',
+    ].filter(Boolean);
   }
 
-  function finishCard() {
-    const missing = missingItems();
-    const goBtn = (id) => h('button', { type: 'button', class: 'btn small', onclick: () => go(id) }, 'Fill it');
-    return card('sec-generate', 'Download your report', null,
+  function reviewCard() {
+    const missing = missingDetails().map(label => ({ label, id: 'sec-details' }));
+    missing.push(...steps.filter(st => st.id !== 'sec-details' && st.done && !st.done()));
+    return card('sec-review', 'Review your report',
+      'Select Preview at the top to check your pages and download the PDF.',
       missing.length
         ? h('div', { class: 'checklist warn' },
-          h('p', {}, h('b', {}, `${missing.length} thing${missing.length === 1 ? ' is' : 's are'} still empty.`), ' You can still download now and come back later.'),
-          h('ul', {}, missing.map((m) => h('li', {}, h('span', {}, m.label), goBtn(m.step)))))
-        : h('div', { class: 'checklist ok' }, h('b', {}, '✓ Everything is filled in.'), ' Your report is ready.'),
-      h('ol', { class: 'steps' },
-        h('li', {}, 'Click ', h('b', {}, 'Preview my report'), '. Your full report opens in a new tab, in your college’s format.'),
-        h('li', {}, 'Check it, then click ', h('b', {}, 'Download PDF'), ' at the top of that tab.'),
-        h('li', {}, 'In the print window, set ', h('b', {}, 'Destination'), ' to ', h('b', {}, 'Save as PDF'), ' and click ', h('b', {}, 'Save'), '.')),
-      h('button', { type: 'button', class: 'btn primary big', onclick: generate }, 'Preview my report →'),
-      tip('Want to keep working on another computer, or share with your team? Open ', h('b', {}, 'My draft → Save to a file'), ' at the top.'));
+          h('p', {}, h('b', {}, `${missing.length} ${missing.length === 1 ? 'item is' : 'items are'} still empty.`),
+            ' You can preview your draft at any time.'),
+          h('ul', {}, missing.map(({ label, id }) => h('li', {},
+            h('span', {}, label),
+            h('button', { type: 'button', class: 'btn small', 'aria-label': 'Edit ' + label, onclick: () => go(id) }, 'Edit')))))
+        : h('div', { class: 'checklist ok' }, 'Everything is filled in. Your report is ready to preview.'),
+      tip('To share an editable copy with your team, choose ', h('b', {}, 'My draft → Save to a file'), '.'));
   }
 
   // ---------- step list ----------
@@ -655,7 +657,7 @@
       template.contribution.length
         ? { id: 'sec-contribution', group: 'End of the report', label: 'Contribution (Appendix)', build: contributionCard, done: () => Object.values(state.contribution).some((v) => countWords(v) > 0) }
         : { id: 'sec-contribution', group: 'End of the report', label: 'Appendices (optional)', build: contributionCard },
-      { id: 'sec-generate', group: 'Finish', label: 'Download PDF', build: finishCard },
+      { id: 'sec-review', group: 'Finish', label: 'Review', build: reviewCard },
     ];
   }
 
@@ -665,7 +667,7 @@
     let lastGroup = null;
     steps.forEach((st, i) => {
       if (st.group !== lastGroup) { kids.push(h('div', { class: 'side-group' }, st.group)); lastGroup = st.group; }
-      kids.push(h('a', { href: '#' + st.id, 'data-target': st.id, class: 'side-link' },
+      kids.push(h('button', { type: 'button', onclick: () => go(st.id), 'data-target': st.id, class: 'side-link' },
         h('span', { class: 'side-dot' }), h('span', {}, st.label)));
     });
     sidebar.replaceChildren(...kids);
@@ -683,9 +685,25 @@
     }
   }
 
+  // Each screen has a static route. Store the step on the history entry so
+  // browser Back and Forward work without reloading the in-memory draft.
   function go(id) {
-    if (location.hash === '#' + id) showStep(id);
-    else location.hash = id;
+    if (id !== history.state?.step) {
+      history.pushState({ step: id }, '', id === 'start' ? '/' : '/editor/');
+    }
+    showStep(id);
+  }
+
+  function restoreRoute() {
+    const editing = location.pathname.startsWith('/editor');
+    let saved;
+    try { saved = localStorage.getItem(STEP_KEY); } catch { /* storage disabled */ }
+    const legacy = location.hash.slice(1);
+    let id = legacy || (editing ? history.state?.step || saved : 'start');
+    if (id === 'sec-generate') id = 'sec-review';
+    if (id !== 'start' && !steps.some(st => st.id === id)) id = editing ? steps[0].id : 'start';
+    history.replaceState({ step: id }, '', id === 'start' ? '/' : '/editor/');
+    showStep(id);
   }
 
   function stepHeader(i) {
@@ -709,11 +727,12 @@
         : h('button', { type: 'button', class: 'btn', onclick: () => go('start') }, '← Start page'),
       h('span', { class: 'step-saved' }, 'Saved automatically'),
       next
-        ? h('button', { type: 'button', class: 'btn primary', onclick: () => go(next.id) }, next.id === 'sec-generate' ? 'Next: Download →' : `Next: ${next.label} →`)
+        ? h('button', { type: 'button', class: 'btn primary', onclick: () => go(next.id) }, `Next: ${next.label} →`)
         : null);
   }
 
   function showStep(id) {
+    document.title = id === 'start' ? 'Project Report Maker | B.Tech project reports' : 'Editor | Project Report Maker';
     const main = document.getElementById('main');
     const layout = document.getElementById('layout');
     if (id === 'start' || !steps.some((st) => st.id === id)) {
@@ -871,7 +890,7 @@
           onchange: async (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            try { f.logos[key] = await readImage(file); formatChanged(true); draw(); } catch (err) { alert(`Could not read ${file.name}.`); }
+            try { f.logos[key] = await readImage(file); formatChanged(true); draw(); } catch (err) { await notice('Couldn’t read the image', `“${file.name}” could not be opened. Try a PNG or JPEG image.`); }
           },
         });
         box.replaceChildren(
@@ -990,7 +1009,7 @@
 
   function welcome() {
     const lastStep = (() => { try { return localStorage.getItem(STEP_KEY); } catch (e) { return null; } })();
-    const resume = steps.some((st) => st.id === lastStep) ? lastStep : steps[0].id;
+    const resume = lastStep === 'sec-generate' ? 'sec-review' : steps.find(st => st.id === lastStep)?.id || steps[0].id;
     const working = hasWork();
     const draftTitle = state.details.title.trim();
 
@@ -1026,35 +1045,46 @@
   function renderAll() {
     buildSteps();
     buildSidebar();
-    showStep((location.hash || '').slice(1) || 'start');
+    restoreRoute();
   }
 
-  function startOver() {
-    if (!confirm('Clear everything and start a new report? If you might need this one, use My draft → Save to a file first.')) return;
+  async function startOver() {
+    const answer = await ask({
+      kind: 'remove',
+      title: 'Start a new report?',
+      message: 'This clears your current draft from this browser. To keep a copy, cancel and choose My draft → Save to a file first.',
+      actionLabel: 'Start new report',
+    });
+    if (answer !== 'confirm') return;
     state = newState(template);
     persist();
     renderAll();
     go(steps[0].id);
   }
 
-  // ---------- generate ----------
-  function generate() {
-    const d = state.details;
-    const missing = [];
-    if (!d.title.trim()) missing.push('project title');
-    if (!d.students.some((s) => s.name.trim())) missing.push('student names');
-    if (!d.branch.trim()) missing.push('branch');
-    if (!d.supervisor.trim()) missing.push('guide’s name');
-    if (missing.length && !confirm(`These are still empty: ${missing.join(', ')}.\n\nPreview the report anyway?`)) return;
-
-    // report.html reads this from its opener, so images too large for browser storage still arrive.
+  async function previewReport() {
+    const missing = missingDetails();
+    if (missing.length) {
+      const answer = await ask({
+        kind: 'preview',
+        title: 'Some details are missing',
+        message: 'You can still preview your report. These fields will show placeholders on the title page.',
+        items: missing,
+        secondaryLabel: 'Edit details',
+        actionLabel: 'Preview anyway',
+      });
+      if (answer === 'secondary') go('sec-details');
+      if (answer !== 'confirm') return;
+    }
+    // Pass large drafts to the preview even when they exceed browser storage.
     window.__reportPayload = JSON.stringify(state);
     clearTimeout(saveTimer);
-    persist();
-    // A fresh query string each time so the browser never shows a stale cached report.
-    const url = 'report.html?t=' + Date.now();
-    const win = window.open(url, '_blank');
-    if (!win) location.href = url; // pop-up blocked: use this tab (the draft is saved)
+    const saved = persist();
+    const win = window.open('/preview/', '_blank');
+    if (!win && saved) location.assign('/preview/');
+    if (!win && !saved) {
+      await notice('Allow the preview to open', 'This draft is too large for browser storage. Allow pop-ups for this site and select Preview again, or save a copy from My draft.');
+    }
   }
 
   // ---------- start ----------
@@ -1062,11 +1092,16 @@
     loadInitial();
     renderAll();
     setStatus(localStorage.getItem(STORAGE_KEY) ? 'Draft restored' : 'Saved as you type');
-    window.addEventListener('hashchange', () => showStep((location.hash || '').slice(1) || 'start'));
+    window.addEventListener('popstate', restoreRoute);
+    document.getElementById('home-link').addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      go('start');
+    });
     const menu = document.getElementById('draft-menu');
     const closeMenu = () => menu.removeAttribute('open');
     document.addEventListener('click', (e) => { if (!menu.contains(e.target)) closeMenu(); });
-    document.getElementById('btn-generate-top').addEventListener('click', () => go('sec-generate'));
+    document.getElementById('btn-preview').addEventListener('click', previewReport);
     document.getElementById('btn-export').addEventListener('click', () => { closeMenu(); exportDraft(); });
     document.getElementById('input-import').addEventListener('change', (e) => {
       closeMenu();

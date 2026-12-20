@@ -28,7 +28,6 @@ img { max-width: 100%; }
 .tp-under { font-size: 16pt; }
 .tp-logo { display: block; height: 1in; width: auto; margin: 0 auto 8pt; }
 .tp-logo + div { margin-top: 2pt; }
-.title-page.inside { break-before: page; }
 .tp-group div + .tp-logo { margin-top: 14pt; }
 
 /* ---------- front matter ---------- */
@@ -100,5 +99,4 @@ figure.fig figcaption { font-size: 11pt; font-weight: bold; margin-top: 6pt; }
 .paper-page img { max-height: 9.3in; object-fit: contain; }
 .paper-page.first img { max-height: 8.4in; }
 
-/* The on-screen preview styles (grey background, toolbar) are added by
-   js/report-runtime.js after pagination, because Paged.js drops @media screen rules. */
+/* Screen controls live in styles/preview.css and are excluded from pagination. */

@@ -76,7 +76,9 @@
   .spinner { @apply mr-2 inline-block size-4 animate-spin rounded-full border-2 border-tint border-t-brand align-middle; }
 }
 
-body:has(.layout.home) :is(#btn-generate-top, #save-status:not(.bad)),
+body:has(dialog[open]) { overflow: hidden; }
+.layout:not(.home) #start { display: none; }
+body:has(.layout.home) :is(#btn-preview, #save-status:not(.bad)),
 body:has(.layout:not(.home)) #show-guide { display: none; }
 
 @media (width < 48rem) {
