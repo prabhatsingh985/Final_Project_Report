@@ -10,6 +10,7 @@
 (function () {
   const { escapeHTML: esc } = window.ReportUtil;
   const uid = () => 'c' + Math.random().toString(36).slice(2, 9);
+  const SDG_TITLE = 'Alignment with Sustainable Development Goals (SDGs)';
 
   const FONTS = {
     'Times New Roman': '"Times New Roman", Times, "Liberation Serif", serif',
@@ -86,9 +87,14 @@
     out.page = Object.assign({}, base.page, f.page || {});
     out.logos = Object.assign({}, base.logos, f.logos || {});
     out.text = Object.assign({}, base.text, f.text || {});
-    out.chapters = (Array.isArray(f.chapters) && f.chapters.length ? f.chapters : base.chapters)
+    const ids = new Set(['sdg']);
+    out.chapters = (Array.isArray(f.chapters) ? f.chapters : base.chapters)
       .filter((c) => c && typeof c === 'object')
-      .map((c) => ({ id: c.id || uid(), title: String(c.title || ''), subsections: Array.isArray(c.subsections) ? c.subsections.map(String) : [] }));
+      .map((c) => {
+        const id = c.id && !ids.has(String(c.id)) ? String(c.id) : uid();
+        ids.add(id);
+        return { id, title: String(c.title || ''), subsections: Array.isArray(c.subsections) ? c.subsections.map(String) : [] };
+      });
     ['bodySize', 'headingSize', 'subheadingSize', 'lineSpacing', 'abstractMax', 'maxStudents'].forEach((k) => {
       const n = parseFloat(out[k]);
       out[k] = Number.isFinite(n) && n > 0 ? n : base[k];
@@ -108,6 +114,12 @@
 
   function templateFromFormat(raw) {
     const f = normalizeFormat(raw);
+    const chapters = f.chapters.filter((c) => c.title.trim())
+      .map((c) => ({ key: c.id, title: c.title.trim(), hint: '', subsections: c.subsections.filter((s) => s.trim()).map((s) => ({ title: s.trim(), hint: '' })) }));
+    if (f.sdg) {
+      const index = Number.isInteger(f.sdgIndex) && f.sdgIndex >= 0 ? f.sdgIndex : chapters.length;
+      chapters.splice(index, 0, { key: 'sdg', kind: 'sdg', title: String(f.sdgTitle || SDG_TITLE) });
+    }
     const u = f.page.unit;
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const shared = {
@@ -146,9 +158,7 @@
         frontBodySize: f.bodySize + 'pt',
         listSize: f.bodySize + 'pt',
       },
-      chapters: f.chapters.filter((c) => c.title.trim())
-        .map((c) => ({ key: c.id, title: c.title.trim(), hint: '', subsections: c.subsections.filter((s) => s.trim()).map((s) => ({ title: s.trim(), hint: '' })) }))
-        .concat(f.sdg ? [{ key: 'sdg', kind: 'sdg', title: 'Alignment with Sustainable Development Goals (SDGs)' }] : []),
+      chapters,
       references: { hint: 'One reference per line, in the style your guideline asks for.', allowAlphabetical: true },
       publishedPaper: true,
       contribution: [],
@@ -177,8 +187,24 @@
   function resolveTemplate(state) {
     if (!state) return null;
     if (state.college === 'custom') return state.customFormat ? templateFromFormat(state.customFormat) : null;
-    return (window.REPORT_TEMPLATES || {})[state.college] || null;
+    const base = (window.REPORT_TEMPLATES || {})[state.college];
+    if (!base) return null;
+    const outline = state.chapterPlans?.[base.id];
+    if (!Array.isArray(outline)) return base;
+    // Reject malformed overrides from hand-edited draft files. Duplicate
+    // keys would make two editor steps write to the same chapter.
+    const keys = new Set();
+    for (const item of outline) {
+      if (typeof item?.key !== 'string' || !item.key || keys.has(item.key) ||
+          typeof item.title !== 'string' || !item.title.trim()) return base;
+      keys.add(item.key);
+    }
+    const chapters = outline.map(({ key, title }) => {
+      const original = base.chapters.find(c => c.key === key);
+      return { ...original, key, title, subsections: original?.subsections || [], kind: key === 'sdg' ? 'sdg' : original?.kind };
+    });
+    return { ...base, chapters };
   }
 
-  window.CustomFormat = { blankFormat, normalizeFormat, templateFromFormat, resolveTemplate, FONTS, PLACEHOLDERS, DEFAULT_TEXT, uid };
+  window.CustomFormat = { blankFormat, normalizeFormat, templateFromFormat, resolveTemplate, FONTS, PLACEHOLDERS, DEFAULT_TEXT, SDG_TITLE, uid };
 })();

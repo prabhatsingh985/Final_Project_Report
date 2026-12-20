@@ -1,0 +1,56 @@
+---
+import Icon from './Icon.astro';
+---
+<template id="edit-chapters">
+  <button type="button" class="edit-chapters" aria-haspopup="dialog" aria-label="Edit chapters">
+    <Icon name="pen" size={15} />
+    <span>Edit<span class="lg:hidden"> chapters</span></span>
+  </button>
+</template>
+
+<dialog id="chapters-dialog" aria-labelledby="chapters-title" aria-describedby="chapters-help"
+  class="m-auto w-[min(95vw,42rem)] overflow-hidden rounded-3xl border border-line bg-white text-ink shadow-2xl backdrop:bg-[#191436]/40 backdrop:backdrop-blur-[3px]">
+  <form class="flex max-h-[88dvh] flex-col">
+    <div class="border-b border-line p-4 sm:px-6 sm:py-5">
+      <div class="flex items-center justify-between">
+        <h2 id="chapters-title" class="font-display text-[23px] font-extrabold tracking-tight">Edit chapters</h2>
+        <button type="button" data-cancel aria-label="Close" class="grid size-9 place-items-center rounded-full text-muted hover:bg-slate-100">
+          <Icon name="close" size={21} />
+        </button>
+      </div>
+      <p id="chapters-help" class="mt-1 text-sm leading-relaxed text-muted">
+        Edit a title or use the arrows to move a chapter. We’ll update the numbers and table of contents for you.
+      </p>
+    </div>
+    <div class="overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
+      <ol class="grid gap-3" aria-label="Chapter order"></ol>
+      <p class="hidden text-center text-sm text-muted [ol:empty+&]:block">Add a chapter to start your outline.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" id="add-chapter" class="btn small subtle"><Icon name="plus" size={16} /> Add chapter</button>
+        <button type="button" id="add-sdg" class="btn small"><Icon name="plus" size={16} /> Add SDG chapter</button>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2.5 border-t border-line p-4 sm:px-6">
+      <button type="button" class="btn" data-cancel>Cancel</button>
+      <button type="submit" class="btn primary">Save changes</button>
+    </div>
+  </form>
+</dialog>
+
+<template id="chapter-row">
+  <li class="flex items-center gap-2 sm:gap-3">
+    <span class="min-w-5 text-center text-sm font-bold text-brand tabular-nums"></span>
+    <textarea required rows="1" placeholder="Chapter title"
+      class="min-w-0 flex-1 resize-none field-sizing-content rounded-xl border border-control px-2.5 py-2 leading-snug focus:border-brand sm:px-3 sm:text-[15px]"></textarea>
+    <div class="flex gap-1">
+      <button type="button" class="icon-btn" title="Move up"><Icon name="down" class="rotate-180" size={20} /></button>
+      <button type="button" class="icon-btn" title="Move down"><Icon name="down" size={20} /></button>
+      <button type="button" class="icon-btn danger" title="Delete chapter"><Icon name="trash" size={17} /></button>
+    </div>
+  </li>
+</template>
+<style>
+  #chapters-dialog button:disabled { cursor: default; opacity: .35; pointer-events: none; }
+  #chapters-dialog li:focus-within span { color: var(--color-ink); }
+  #add-sdg[hidden] { display: none; }
+</style>

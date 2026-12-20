@@ -8,6 +8,10 @@
     scrollbar-width: thin;
   }
   .side-group { @apply px-3 pt-5 pb-2 text-[11px] font-bold tracking-[.09em] text-muted uppercase; }
+  .edit-chapters { @apply inline-flex items-center gap-1.5 rounded-lg bg-tint px-2.5 py-1.5 text-sm font-semibold tracking-normal text-brand normal-case hover:bg-violet-100; }
+  .side-group .edit-chapters { @apply -my-1 -mr-2 text-[13px]; }
+  .step-top .edit-chapters { @apply mt-3 lg:hidden; }
+  .format-chapters .edit-chapters { @apply max-lg:hidden; }
   .side-link { @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm leading-snug font-medium text-muted hover:bg-violet-50 hover:text-ink; }
   .side-dot { @apply grid size-3.5 shrink-0 place-items-center rounded-full border-[1.5px] border-slate-300; }
   .side-link.active { @apply bg-tint font-semibold text-brand; }

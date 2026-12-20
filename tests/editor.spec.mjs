@@ -86,6 +86,103 @@ test('built-in template restores a version 1 draft, paginates and prints', async
   await expect(page.locator('.sub-block .rte-body').first()).toHaveText('A campus navigation system.');
 });
 
+test('chapter edits keep writing and images with the right chapter and renumber the preview', async ({ page }) => {
+  await page.locator('#start-college').click();
+  await page.locator('[data-target="sec-ch-introduction"]').click();
+  await page.locator('.sub-block .rte-body').first().fill('Text about campus maps.');
+  await page.locator('.figs input').first().setInputFiles('public/assets/its/its-logo.png');
+  await expect(page.locator('.fig-card')).toHaveCount(1);
+  const dialog = page.locator('#chapters-dialog');
+  await page.getByRole('button', { name: 'Edit chapters' }).click();
+  await dialog.getByLabel('Chapter 1 title').fill('Chapter 1: Project overview');
+  await dialog.getByRole('button', { name: 'Delete chapter 2' }).click();
+  await dialog.getByRole('button', { name: 'Move chapter 1 down' }).click();
+  await dialog.getByRole('button', { name: 'Add chapter' }).click();
+  await dialog.getByLabel('Chapter 7 title').fill('Evaluation');
+  await dialog.getByText('Save changes').click();
+  await expect(page.locator('#prompt-items')).toHaveText('Literature Survey');
+  await page.getByText('Keep editing').click();
+  await expect(dialog.getByLabel('Chapter 2 title')).toHaveValue('Chapter 1: Project overview');
+  await dialog.getByText('Save changes').click();
+  await page.getByText('Delete and save').click();
+  await expect(page.locator('.card h1')).toHaveText('Chapter 2: Project overview');
+  await page.reload();
+  await expect(page.locator('.side-link.active')).toHaveText('2. Project overview');
+  await expect(page.locator('.sub-num').first()).toHaveText('2.1');
+  await expect(page.locator('.sub-block .rte-body').first()).toHaveText('Text about campus maps.');
+  await expect(page.locator('.fig-card')).toHaveCount(1);
+  await page.locator('.sub-block .rte-body').nth(1).fill('A note added after reordering.');
+  await expect(page.locator('.side-link').filter({ hasText: '7. Evaluation' })).toHaveCount(1);
+  const popup = page.waitForEvent('popup');
+  await page.locator('#btn-preview').click();
+  await page.getByText('Preview anyway').click();
+  const preview = await popup;
+  await checkCover(preview);
+  await expect(preview.locator('#ch-2 .chapter-title')).toHaveText('PROJECT OVERVIEW');
+  await expect(preview.locator('#ch-2')).toContainText('Text about campus maps.');
+  await expect(preview.locator('#ch-2')).toContainText('A note added after reordering.');
+  await expect(preview.locator('#sec-2-1')).toHaveText('2.1 Background');
+  await expect(preview.locator('.fig figcaption').first()).toContainText('Figure 2.1');
+  await expect(preview.locator('#fm-toc')).toContainText('CHAPTER 2: PROJECT OVERVIEW');
+  await expect(preview.locator('#fm-toc')).not.toContainText('LITERATURE SURVEY');
+  await expect(preview.locator('#ch-7 .chapter-title')).toHaveText('EVALUATION');
+  await preview.close();
+
+  await page.locator('#draft-menu summary').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#btn-export').click();
+  const buffer = await readFile(await (await download).path());
+  await page.locator('#draft-menu summary').click();
+  await page.locator('#btn-reset').click();
+  await page.getByText('Start new report', { exact: true }).click();
+  await expect(page.locator('[data-target="sec-ch-introduction"]')).toHaveText('1. Introduction');
+  await page.locator('#input-import').setInputFiles({ name: 'draft.json', mimeType: 'application/json', buffer });
+  await page.getByText('Replace draft', { exact: true }).click();
+  await expect(page.locator('[data-target="sec-ch-introduction"]')).toHaveText('2. Project overview');
+});
+
+test('mobile chapter editor can cancel, remove all chapters and rebuild an uploaded outline', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  const upload = { v: 1, college: 'Example', chapters: [{ id: 'maps', title: 'Maps', subsections: ['Data'] }], sdg: true };
+  await page.locator('#guidelines input').setInputFiles({
+    name: 'format.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(upload)),
+  });
+  const edit = page.getByRole('button', { name: 'Edit chapters' });
+  const dialog = page.locator('#chapters-dialog');
+  await edit.click();
+  await expect(dialog).toBeInViewport();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByLabel('Chapter 2 title').fill('Impact');
+  await dialog.getByRole('button', { name: 'Move chapter 2 up' }).click();
+  await dialog.getByText('Save changes').click();
+  await expect(page.getByLabel('Sections of 2. Maps')).toHaveValue('Data');
+  const download = page.waitForEvent('download');
+  await page.getByText('Save format file').click();
+  const format = JSON.parse(await readFile(await (await download).path()));
+  expect(format).toMatchObject({ sdgIndex: 0, sdgTitle: 'Impact', chapters: upload.chapters });
+  await page.locator('.jump').selectOption('sec-ch-sdg');
+  await expect(page.locator('.card h1')).toHaveText('Chapter 1: Impact');
+  await edit.click();
+  await dialog.getByRole('button', { name: 'Delete chapter 1' }).click();
+  await dialog.getByText('Cancel').click();
+  await expect(page.locator('.card h1')).toHaveText('Chapter 1: Impact');
+  await edit.click();
+  await dialog.getByRole('button', { name: 'Delete chapter 1' }).click();
+  await dialog.getByRole('button', { name: 'Delete chapter 1' }).click();
+  await dialog.getByText('Save changes').click();
+  await page.getByText('Delete and save').click();
+  await expect(page.locator('#sec-references')).toBeVisible();
+  await page.reload();
+  await edit.click();
+  await expect(dialog.locator('li')).toHaveCount(0);
+  await dialog.getByText('Add chapter', { exact: true }).click();
+  await dialog.getByLabel('Chapter 1 title').fill('Findings');
+  await dialog.getByText('Save changes').click();
+  await page.locator('.jump').selectOption({ label: '1. Findings' });
+  await page.getByText('+ Add section 1.1').click();
+  await expect(page.locator('.sub-num')).toHaveText('1.1');
+});
+
 test('read PDF guidelines on demand and pass custom settings to the preview', async ({ page, context }) => {
   const sample = await context.newPage();
   await sample.setContent('<p>Use Arial, 12 pt, with 1.5 line spacing. Paper size A4.</p>');

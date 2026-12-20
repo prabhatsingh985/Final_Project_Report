@@ -2,6 +2,7 @@
 import Header from './Header.astro';
 import Start from './Start.astro';
 import Prompt from './Prompt.astro';
+import Chapters from './Chapters.astro';
 import '../styles/global.css';
 interface Props { editing?: boolean }
 const { editing = false } = Astro.props;
@@ -20,6 +21,7 @@ const { editing = false } = Astro.props;
   <body>
     <Header />
     <Prompt />
+    <Chapters />
     <div class:list={['layout', { home: !editing }]} id="layout">
       <nav class="sidebar" id="sidebar" aria-label="Report steps"></nav>
       <main id="main">

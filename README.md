@@ -20,6 +20,8 @@ Open the local URL printed by Astro. To check the production build, run `npm run
 3. Add diagrams to sections. Figures and tables are numbered by chapter. A line like `Table: Comparison of methods` immediately before a table supplies its caption.
 4. Select **Preview** at the top of the editor. If title-page details are missing, choose **Edit details** or **Preview anyway**. Check the report, then select **Download PDF** and choose **Save as PDF** in the print dialog. **Back to editor** returns to your work.
 
+Choose **Edit** beside **Chapters** in the sidebar or **Edit chapters** under the progress bar on mobile. Rename chapters, use the arrows to reorder them, add a chapter or use the trash icon to remove one. Select **Save changes** to update the outline, numbering and table of contents. Deleting a chapter also removes its text and images after confirmation.
+
 Guidelines can be text PDFs, DOCX, TXT or a classmate's JSON format. Check the extracted margins, font, spacing, chapters, word limits and certificate wording in **College format**. Scanned PDFs need a text version. **Save format file** exports the format separately from the draft.
 
 Browser storage is limited. If the editor warns that images are too large to autosave, export a draft file before closing the tab. The preview can also read a draft directly from its opener. Drafts use the original `project-report-maker.draft.v1` and `project-report-maker.step` keys.

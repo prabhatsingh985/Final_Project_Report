@@ -3,6 +3,7 @@
  * can be saved to / opened from a .json file to move it between computers or teammates.
  */
 import { ask, confirmRemoval, notice } from './prompt.js';
+import { editChapters } from './chapters.js';
 
 (function () {
   const { sanitizeHTML, textToHTML, countWords } = window.ReportUtil;
@@ -93,7 +94,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
   }
 
   // Fill in anything missing (older drafts, hand-edited files).
-  function normalize(s, t) {
+  function normalize(s, t, syncSections = new Set()) {
     const base = newState(t);
     if (!s || typeof s !== 'object') return base;
     const out = Object.assign({}, base, s);
@@ -113,7 +114,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
       if (!sc) return bc;
       const subs = Array.isArray(sc.subsections) ? sc.subsections : [];
       // In a format made on the site, a chapter nobody has written in yet follows the format's section list.
-      if (t.custom && !blockHasContent(sc.intro) && !subs.some(blockHasContent)) return bc;
+      if (syncSections.has(bc.key) && !blockHasContent(sc.intro) && !subs.some(blockHasContent)) return bc;
       return {
         key: bc.key,
         intro: fixBlock(sc.intro || {}),
@@ -643,7 +644,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
       ...template.chapters.map((tc) => {
         n += 1;
         const num = n;
-        if (tc.kind === 'sdg') return { id: 'sec-ch-sdg', group: 'Chapters', label: `${num}. SDGs`, build: () => sdgCard(num, tc), done: () => state.sdg.rows.some((r) => r.no) };
+        if (tc.kind === 'sdg') return { id: 'sec-ch-sdg', group: 'Chapters', label: `${num}. ${tc.title === CF.SDG_TITLE ? 'SDGs' : tc.title}`, build: () => sdgCard(num, tc), done: () => state.sdg.rows.some((r) => r.no) };
         return {
           id: `sec-ch-${tc.key}`, group: 'Chapters', label: `${num}. ${tc.title}`,
           build: () => chapterCard(tc, state.chapters.find((c) => c.key === tc.key), num),
@@ -661,14 +662,62 @@ import { ask, confirmRemoval, notice } from './prompt.js';
     ];
   }
 
+  function chapterButton() {
+    const button = document.getElementById('edit-chapters').content.firstElementChild.cloneNode(true);
+    button.onclick = manageChapters;
+    return button;
+  }
+
+  async function manageChapters() {
+    if (formatTimer) formatChanged(true);
+    const original = template;
+    const outline = await editChapters(original.chapters);
+    if (!outline || template !== original) return;
+    const activeIndex = template.chapters.findIndex(c => currentStep === `sec-ch-${c.key}`);
+    const retained = new Set(outline.map(c => c.key));
+    const removed = new Set(template.chapters.filter(c => !retained.has(c.key)).map(c => c.key));
+    state.chapters = state.chapters.filter(c => !removed.has(c.key));
+    if (removed.has('sdg')) state.sdg = newState(template).sdg;
+
+    if (template.custom) {
+      // Keep the shared format file in sync, including default section headings.
+      const f = state.customFormat;
+      const defaults = new Map(f.chapters.map(c => [c.id, c.subsections]));
+      f.chapters = outline.filter(c => c.key !== 'sdg').map(({ key, title }) =>
+        ({ id: key, title, subsections: defaults.get(key) || [] }));
+      f.sdgIndex = outline.findIndex(c => c.key === 'sdg');
+      f.sdg = f.sdgIndex >= 0;
+      f.sdgTitle = outline[f.sdgIndex]?.title;
+    } else {
+      // Never modify the registered college template or another draft.
+      state.chapterPlans = { ...state.chapterPlans, [template.id]: outline };
+    }
+    template = CF.resolveTemplate(state);
+    state = normalize(state, template);
+    buildSteps();
+    buildSidebar();
+    if (activeIndex >= 0 && !steps.some(st => st.id === currentStep)) {
+      const next = outline[Math.min(activeIndex, outline.length - 1)];
+      currentStep = next ? `sec-ch-${next.key}` : 'sec-references';
+      history.replaceState({ step: currentStep }, '', '/editor/');
+    }
+    persist();
+    showStep(currentStep);
+  }
+
   function buildSidebar() {
     const sidebar = document.getElementById('sidebar');
     const kids = [];
     let lastGroup = null;
-    steps.forEach((st, i) => {
+    steps.forEach((st) => {
       if (st.group !== lastGroup) { kids.push(h('div', { class: 'side-group' }, st.group)); lastGroup = st.group; }
       kids.push(h('button', { type: 'button', onclick: () => go(st.id), 'data-target': st.id, class: 'side-link' },
         h('span', { class: 'side-dot' }), h('span', {}, st.label)));
+      // Leave the editor reachable even when the last chapter is removed.
+      if (st.id === 'sec-front') {
+        lastGroup = 'Chapters';
+        kids.push(h('div', { class: 'side-group flex items-center justify-between' }, lastGroup, chapterButton()));
+      }
     });
     sidebar.replaceChildren(...kids);
     updateSidebarMarks();
@@ -676,7 +725,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
 
   function updateSidebarMarks() {
     for (const st of steps) {
-      const a = document.querySelector(`.side-link[data-target="${st.id}"]`);
+      const a = document.querySelector(`.side-link[data-target="${CSS.escape(st.id)}"]`);
       if (!a) continue;
       a.classList.toggle('done', !!(st.done && st.done()));
       a.classList.toggle('active', st.id === currentStep);
@@ -715,7 +764,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
     jump.value = steps[i].id;
     return h('div', { class: 'step-top' },
       h('div', { class: 'step-count' }, h('span', {}, `Step ${i + 1} of ${steps.length}`), jump),
-      h('div', { class: 'progress' }, h('span', { style: `width:${pct}%` })));
+      h('div', { class: 'progress' }, h('span', { style: `width:${pct}%` })), chapterButton());
   }
 
   function stepFooter(i) {
@@ -732,6 +781,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
   }
 
   function showStep(id) {
+    if (formatTimer) formatChanged(true);
     document.title = id === 'start' ? 'Project Report Maker | B.Tech project reports' : 'Editor | Project Report Maker';
     const main = document.getElementById('main');
     const layout = document.getElementById('layout');
@@ -761,10 +811,14 @@ import { ask, confirmRemoval, notice } from './prompt.js';
   // ---------- switching college / format ----------
   // Moves the draft to another template. Everything written is kept; the signatories
   // switch to the new college's (they belong to the college, not to the student).
-  function applyTemplate(t) {
+  function applyTemplate(t, syncSections) {
+    clearTimeout(formatTimer);
+    formatTimer = null;
+    editedSections.clear();
+    if (!t.custom) t = CF.resolveTemplate({ ...state, college: t.id });
     const same = template && template.id === t.id;
     template = t;
-    state = normalize(Object.assign({}, state, { college: t.id }), t);
+    state = normalize(state, t, syncSections);
     if (!same) {
       const d = state.details;
       d.coordinator = t.defaults.coordinator || '';
@@ -785,16 +839,19 @@ import { ask, confirmRemoval, notice } from './prompt.js';
       if (m && !f.chapters.some((o) => o !== c && o.id === m.key)) c.id = m.key;
     }
     state.customFormat = f;
-    applyTemplate(CF.templateFromFormat(f));
+    applyTemplate(CF.templateFromFormat(f), new Set(f.chapters.map(c => c.id)));
   }
 
   // The format form edits state.customFormat in place; this rebuilds the template from it.
   let formatTimer = null;
+  const editedSections = new Set();
   function formatChanged(now) {
     clearTimeout(formatTimer);
     const run = () => {
+      formatTimer = null;
       template = CF.templateFromFormat(state.customFormat);
-      state = normalize(state, template);
+      state = normalize(state, template, editedSections);
+      editedSections.clear();
       save();
       buildSteps();
       buildSidebar();
@@ -905,32 +962,25 @@ import { ask, confirmRemoval, notice } from './prompt.js';
       return box;
     };
 
-    // chapters
-    const chWrap = h('div', { class: 'ch-list' });
-    const drawChapters = () => {
-      chWrap.replaceChildren(
-        ...f.chapters.map((c, i) => h('div', { class: 'ch-item' },
-          h('div', { class: 'sub-head' },
-            h('span', { class: 'sub-num' }, `${i + 1}.`),
-            h('input', { type: 'text', class: 'sub-title', value: c.title, placeholder: 'Chapter title', oninput: (e) => { c.title = e.target.value; changed(); } }),
-            h('button', { type: 'button', class: 'icon-btn', title: 'Move up', onclick: () => { moveItem(f.chapters, i, -1); drawChapters(); formatChanged(true); } }, '↑'),
-            h('button', { type: 'button', class: 'icon-btn', title: 'Move down', onclick: () => { moveItem(f.chapters, i, 1); drawChapters(); formatChanged(true); } }, '↓'),
-            h('button', {
-              type: 'button', class: 'icon-btn danger', title: 'Remove chapter',
-              onclick: () => { f.chapters.splice(i, 1); drawChapters(); formatChanged(true); },
-            }, '✕')),
-          h('textarea', {
-            rows: Math.max(2, c.subsections.length + 1), class: 'ch-subs',
-            placeholder: 'Sections of this chapter, one per line (optional)',
-            oninput: (e) => { c.subsections = e.target.value.split('\n').map((x) => x.replace(/^\s*\d+(\.\d+)*\.?\s*/, '').trim()).filter(Boolean); changed(); },
-          }, c.subsections.join('\n')))),
-        h('button', { type: 'button', class: 'btn small subtle', onclick: () => { f.chapters.push({ id: CF.uid(), title: '', subsections: [] }); drawChapters(); } }, '+ Add chapter'));
-    };
-    drawChapters();
+    // The outline editor manages chapter titles and order for every format.
+    const chWrap = h('div', { class: 'ch-list' }, template.chapters.map((tc, i) => {
+      const c = f.chapters.find(item => item.id === tc.key);
+      const label = `${i + 1}. ${tc.title}`;
+      return h('div', { class: 'ch-item' },
+        h('div', { class: 'mb-2 font-semibold' }, label),
+        c ? h('textarea', {
+          rows: Math.max(2, c.subsections.length + 1), class: 'ch-subs', 'aria-label': `Sections of ${label}`,
+          placeholder: 'Sections of this chapter, one per line (optional)',
+          oninput: (e) => {
+            c.subsections = e.target.value.split('\n').map((x) => x.replace(/^\s*\d+(\.\d+)*\.?\s*/, '').trim()).filter(Boolean);
+            editedSections.add(c.id);
+            changed();
+          },
+        }, c.subsections.join('\n')) : h('p', { class: 'hint' }, 'Use the SDG form to enter goals and targets.'));
+    }));
 
     const fontOptions = Object.keys(CF.FONTS).map((n) => [n, n]);
     if (!CF.FONTS[f.font]) fontOptions.unshift([f.font, f.font]);
-    const sdg = h('input', { type: 'checkbox', checked: !!f.sdg, onchange: (e) => { f.sdg = e.target.checked; formatChanged(true); } });
 
     const wording = (key, label) => field(label, h('textarea', {
       rows: key === 'acknowledgement' ? 9 : 5,
@@ -971,10 +1021,9 @@ import { ask, confirmRemoval, notice } from './prompt.js';
         field('Line spacing', numInput(f, 'lineSpacing', { min: '1', max: '3', step: '0.05' }, changed)),
         field('Abstract word limit', numInput(f, 'abstractMax', { min: '50', max: '2000', step: '10' }, changed), null, 'span-2')),
 
-      h('h3', { class: 'sub-h' }, 'Chapters'),
-      h('p', { class: 'hint' }, 'The chapters your college asks for, in order. Under each, list its sections (1.1, 1.2…) one per line. Students can still add or remove sections later.'),
+      h('div', { class: 'format-chapters sub-h flex items-center justify-between' }, h('h3', {}, 'Chapters'), chapterButton()),
+      h('p', { class: 'hint' }, 'List the default sections for each chapter, one per line. You can also edit sections as you write.'),
       chWrap,
-      h('label', { class: 'check' }, sdg, ' Add a chapter on Sustainable Development Goals (SDGs) at the end'),
 
       optional('Declaration, certificate and acknowledgement wording', false,
         h('p', { class: 'hint' }, 'Words in {curly brackets} are filled in for each student: ',
@@ -997,7 +1046,8 @@ import { ask, confirmRemoval, notice } from './prompt.js';
 
   // ---------- start page ----------
   function hasWork() {
-    return !!state.details.title.trim() || steps.some((st) => st.id !== 'sec-format' && st.done && st.done());
+    return !!state.chapterPlans || !!state.customFormat || !!state.details.title.trim() ||
+      steps.some((st) => st.id !== 'sec-format' && st.done && st.done());
   }
 
   // Keep the Astro start page when the step renderer swaps the main content.
@@ -1056,6 +1106,7 @@ import { ask, confirmRemoval, notice } from './prompt.js';
       actionLabel: 'Start new report',
     });
     if (answer !== 'confirm') return;
+    if (!template.custom) template = TEMPLATES[template.id];
     state = newState(template);
     persist();
     renderAll();
