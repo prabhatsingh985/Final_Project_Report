@@ -1,0 +1,66 @@
+---
+import Icon from './Icon.astro';
+import Sketches from './Sketches.astro';
+import ReportSamples from './ReportSamples.astro';
+---
+<div id="start" class="mx-auto max-w-[1032px] px-4 sm:px-8">
+  <section class="intro relative isolate text-center">
+    <Sketches />
+    <h1 class="font-display font-extrabold tracking-[-0.045em]">
+      Your project report,<br />
+      <span class="text-brand">perfectly <span class="relative">formatted.<svg aria-hidden="true" viewBox="0 0 312 18" class="absolute top-[94%] left-[1%] -z-10 w-full overflow-visible" fill="#ffd259">
+        <path d="M1 14Q85-4 233 2q48 2 75 9l-1 2-22-1 15 3Q166 2 12 17l-5-1 18-4-24 4Z" />
+      </svg></span></span>
+    </h1>
+    <p class="mx-auto mt-6 max-w-[34rem] text-base leading-[1.55] text-balance text-muted sm:text-[19px]">
+      Turn your B.Tech project into a ready-to-submit PDF in your college’s format. Just add your content.
+    </p>
+  </section>
+
+  <section id="resume" hidden class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-violet-200 bg-white p-5 shadow-panel sm:px-7" aria-label="Saved draft">
+    <div class="min-w-0">
+      <p class="text-xs font-bold tracking-widest text-brand uppercase">Your draft</p>
+      <h2 id="draft-title" class="mt-1 text-lg font-bold wrap-anywhere"></h2>
+      <p id="draft-college" class="text-sm text-muted wrap-anywhere"></p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button class="btn" id="start-over">Start a new report</button>
+      <button class="btn primary" id="continue">Continue my report <Icon name="right" size={18} /></button>
+    </div>
+  </section>
+
+  <section id="choose" class="relative grid gap-6 md:grid-cols-2 md:gap-8" aria-label="Choose how to start">
+    <div class="choice">
+      <span class="choice-icon bg-tint text-brand"><Icon name="college" size={30} /></span>
+      <h2>Select your college</h2>
+      <p>Start with a ready-made template that follows your college’s report guidelines.</p>
+      <div class="mt-auto grid gap-3.5">
+        <div class="relative">
+          <select id="college" class="h-13 w-full appearance-none truncate rounded-xl border border-control bg-white pr-10 pl-4 text-[15px] font-medium focus:border-brand" aria-label="Your college"></select>
+          <Icon name="down" size={18} class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted" />
+        </div>
+        <button type="button" id="start-college" class="btn primary big" disabled>Start my report <Icon name="right" /></button>
+      </div>
+    </div>
+    <span class="absolute top-1/2 left-1/2 z-10 grid size-10 -translate-1/2 place-items-center rounded-full border border-line bg-white text-sm font-medium text-muted shadow-sm max-md:hidden" aria-hidden="true">or</span>
+    <div class="choice">
+      <span class="choice-icon bg-[#e6f2ff] text-[#3077dd]"><Icon name="fileUp" size={29} /></span>
+      <h2>Upload your guidelines</h2>
+      <p>Use your college’s guidelines or a sample report, or <button type="button" class="font-semibold text-brand underline-offset-3 hover:underline" id="manual">set up your format manually</button>.</p>
+      <label id="guidelines" class="drop mt-auto">
+        <Icon name="upload" size={28} class="mb-1.5 text-brand" />
+        <span><b class="font-bold text-brand">Click to upload</b> or drag and drop</span>
+        <span class="mt-1 text-[13px] text-muted">PDF, DOCX, TXT or JSON</span>
+        <input type="file" multiple class="sr-only" accept=".pdf,.docx,.txt,.json,application/pdf" />
+      </label>
+      <div id="upload-status" class="upload-status" role="status"></div>
+    </div>
+  </section>
+
+  <ul class="perks mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[14px] font-medium text-muted sm:mt-10 sm:gap-x-8 sm:text-[15px]">
+    <li><Icon name="gift" />Free to use</li>
+    <li><Icon name="shield" />No sign-up</li>
+    <li><Icon name="save" />Saves as you type</li>
+  </ul>
+  <ReportSamples />
+</div>

@@ -1,0 +1,97 @@
+@import "tailwindcss" source(none);
+@source "../pages";
+@source "../components";
+@source "../scripts";
+@import "./start.css";
+@import "./editor.css";
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", var(--font-sans);
+  --color-ink: #191a34;
+  --color-muted: #5c607a;
+  --color-brand: #653de6;
+  --color-tint: #f0ebff;
+  --color-line: #e5e4f0;
+  --color-control: #d8d9e8;
+  --shadow-panel: 0 6px 22px -8px #26166513, 0 2px 5px #26166505;
+}
+
+@layer base {
+  body { @apply min-h-screen bg-[#f7f8fd] text-ink antialiased; }
+  button, select, summary, label:has(input[type=file]) { cursor: pointer; }
+  button:disabled { cursor: wait; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  :focus-visible, label:has(input[type=file]:focus-visible) { outline: 3px solid #8c74eb; outline-offset: 3px; }
+  ::selection { background: #ded4ff; color: #231953; }
+  button, summary, a, .drop { transition: color .16s, border-color .16s, background-color .16s, box-shadow .16s; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition: none !important; animation: none !important; }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-control bg-white px-4 py-2 text-[15px] leading-snug font-semibold;
+    box-shadow: 0 2px 3px #27245506;
+  }
+  .btn:hover, details[open] > .btn { @apply border-violet-300 bg-violet-50 text-brand; }
+  .btn.primary {
+    @apply border-transparent bg-brand text-white;
+    background-image: linear-gradient(105deg, #8855ff66, transparent);
+    box-shadow: 0 3px 7px #5023c71e, inset 0 1px 0 #ffffff15;
+  }
+  .btn.primary:hover { @apply bg-[#522bd3] text-white; box-shadow: 0 4px 12px #653de633; }
+  .btn.big { @apply min-h-13 gap-2.5 rounded-xl text-base font-bold; }
+  .btn.small { @apply min-h-9 px-3 py-1.5 text-sm; }
+  .btn.subtle { @apply border-transparent bg-tint text-brand hover:bg-violet-100; }
+  .icon-btn { @apply grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-base text-muted hover:border-violet-200 hover:bg-tint hover:text-brand; }
+  .danger:hover { @apply border-red-200 bg-red-50 text-red-700; }
+  .menu-list > * { @apply flex items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-violet-50 focus-within:bg-violet-50; }
+  .menu-list svg { @apply mt-0.5 shrink-0; }
+  .menu-list small { @apply mt-1 block text-xs font-normal text-muted; }
+  #draft-menu[open] summary svg:last-child { transform: rotate(180deg); }
+  #save-status.bad { @apply absolute inset-x-0 top-full bg-red-50 px-4 py-2 text-center text-sm text-red-800; }
+  .drop {
+    @apply relative flex min-h-[118px] flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-[#bfaefb] bg-[#faf9ff] p-3 text-center text-[15px] text-[#494763] hover:border-brand hover:bg-tint;
+  }
+  .drop.over { @apply border-brand bg-tint; }
+  .drop > * { pointer-events: none; }
+  .upload-status:not(:empty) { @apply mt-3 text-sm font-medium wrap-anywhere; }
+  .bad { @apply text-red-700; }
+  .spinner { @apply mr-2 inline-block size-4 animate-spin rounded-full border-2 border-tint border-t-brand align-middle; }
+}
+
+body:has(.layout.home) :is(#btn-generate-top, #save-status:not(.bad)),
+body:has(.layout:not(.home)) #show-guide { display: none; }
+
+@media (width < 48rem) {
+  #save-status:not(.bad) { display: none; }
+  .topbar .btn { @apply gap-1.5 px-3 text-sm; }
+}
+@media (width < 40rem) {
+  body:has(.layout:not(.home)) .brand-title { display: none; }
+  body:has(.layout:not(.home)) .menu-list { position: fixed; top: 62px; right: 12px; }
+}
+@media (width < 28rem) {
+  .brand-title { font-size: 15px; }
+  .topbar .btn { @apply px-2; }
+  .topbar .btn > svg:first-child { display: none; }
+}
+@media (width < 24rem) {
+  .brand-title { max-width: 115px; }
+}

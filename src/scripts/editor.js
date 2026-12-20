@@ -219,7 +219,8 @@
   function richEditor(obj, key, opts) {
     opts = opts || {};
     const body = h('div', {
-      class: 'rte-body', contenteditable: 'true', spellcheck: 'true',
+      class: 'rte-body', contenteditable: 'true', spellcheck: 'true', role: 'textbox',
+      'aria-multiline': 'true', 'aria-label': opts.placeholder || 'Section content',
       'data-placeholder': opts.placeholder || 'Type or paste your content here…',
       style: opts.minHeight ? `min-height:${opts.minHeight}px` : null,
     });
@@ -319,7 +320,7 @@
           h('button', { type: 'button', class: 'icon-btn danger', title: 'Remove', onclick: () => { blk.figures.splice(i, 1); draw(); save(); } }, '✕')))));
     };
     const input = h('input', {
-      type: 'file', accept: 'image/*', multiple: true, hidden: true,
+      type: 'file', accept: 'image/*', multiple: true, class: 'sr-only',
       onchange: async (e) => {
         for (const file of Array.from(e.target.files || [])) {
           try {
@@ -355,7 +356,7 @@
 
   function card(id, title, subtitle, ...body) {
     return h('section', { class: 'card', id },
-      h('div', { class: 'card-head' }, h('h2', {}, title), subtitle ? h('p', { class: 'card-sub' }, subtitle) : null),
+      h('div', { class: 'card-head' }, h('h1', {}, title), subtitle ? h('p', { class: 'card-sub' }, subtitle) : null),
       ...body);
   }
 
@@ -529,7 +530,7 @@
     };
     drawPages();
     const input = h('input', {
-      type: 'file', accept: 'image/*', multiple: true, hidden: true,
+      type: 'file', accept: 'image/*', multiple: true, class: 'sr-only',
       onchange: async (e) => {
         const files = Array.from(e.target.files || []).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
         for (const f of files) {
@@ -677,6 +678,8 @@
       if (!a) continue;
       a.classList.toggle('done', !!(st.done && st.done()));
       a.classList.toggle('active', st.id === currentStep);
+      if (st.id === currentStep) a.setAttribute('aria-current', 'step');
+      else a.removeAttribute('aria-current');
     }
   }
 
@@ -806,14 +809,18 @@
 
   function dropZone(onFiles, label) {
     const input = h('input', {
-      type: 'file', multiple: true, hidden: true, accept: '.pdf,.docx,.txt,.json,application/pdf',
-      onchange: (e) => { onFiles(e.target.files); e.target.value = ''; },
+      type: 'file', multiple: true, class: 'sr-only', accept: '.pdf,.docx,.txt,.json,application/pdf',
     });
     const zone = h('label', { class: 'drop' },
       h('span', { class: 'drop-icon', 'aria-hidden': 'true' }, '⬆'),
       h('b', {}, label || 'Drop your guideline here'),
       h('span', {}, 'or ', h('u', {}, 'choose files'), ' · PDF or Word (.docx)'),
       input);
+    return bindDropZone(zone, onFiles);
+  }
+
+  function bindDropZone(zone, onFiles) {
+    zone.querySelector('input').onchange = (e) => { onFiles(e.target.files); e.target.value = ''; };
     zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
     zone.addEventListener('dragleave', () => zone.classList.remove('over'));
     zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); onFiles(e.dataTransfer.files); });
@@ -860,7 +867,7 @@
       const box = h('div', { class: 'logo-pick' });
       const draw = () => {
         const input = h('input', {
-          type: 'file', accept: 'image/*', hidden: true,
+          type: 'file', accept: 'image/*', class: 'sr-only',
           onchange: async (e) => {
             const file = e.target.files[0];
             if (!file) return;
@@ -974,124 +981,45 @@
     return !!state.details.title.trim() || steps.some((st) => st.id !== 'sec-format' && st.done && st.done());
   }
 
+  // Keep the Astro start page when the step renderer swaps the main content.
+  const home = document.getElementById('start');
+  const collegeSel = home.querySelector('#college');
+  const uploadStatus = home.querySelector('#upload-status');
+  for (const t of Object.values(TEMPLATES)) collegeSel.add(new Option(t.name, t.id));
+  bindDropZone(home.querySelector('#guidelines'), (files) => readUploads(files, uploadStatus));
+
   function welcome() {
     const lastStep = (() => { try { return localStorage.getItem(STEP_KEY); } catch (e) { return null; } })();
     const resume = steps.some((st) => st.id === lastStep) ? lastStep : steps[0].id;
     const working = hasWork();
-    const howStep = (num, ic, title, text) => h('li', { class: 'how-step' },
-      h('div', { class: 'how-top' }, icon(ic), h('span', { class: 'how-num' }, 'Step ' + num)), h('b', {}, title), h('p', {}, text));
     const draftTitle = state.details.title.trim();
 
-    // Fixed line icons (static markup, no user data).
-    const ICONS = {
-      college: '<path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3l9 5H3z"/>',
-      upload: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/>',
-      format: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>',
-      paste: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/>',
-      pdf: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
-    };
-    const icon = (name) => {
-      const span = h('span', { class: 'ico', 'aria-hidden': 'true' });
-      span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
-      return span;
-    };
-    const bars = (n, cls) => Array.from({ length: n }, (_, i) => h('i', { class: 'bar ' + (cls || '') + (i === n - 1 ? ' short' : '') }));
-    const sheet = (label, cls, ...inner) => h('figure', { class: 'mini ' + cls },
-      h('div', { class: 'mini-sheet' }, ...inner), h('figcaption', {}, label));
-    const tocRow = (w) => h('span', { class: 'toc-row' }, h('i', { class: 'bar', style: `width:${w}%` }), h('i', { class: 'dots' }), h('i', { class: 'pg' }));
-    // What the student gets: four pages of the finished report.
-    const preview = h('div', { class: 'pages-strip', 'aria-hidden': 'true' },
-      sheet('Title page', 'm-title',
-        template.logos && template.logos.college ? h('img', { src: template.logos.college, alt: '' }) : h('span', { class: 'm-logo' }),
-        h('span', { class: 'm-kick' }, 'A PROJECT REPORT ON'),
-        h('span', { class: 'm-head' }, (draftTitle || 'Smart Attendance System').toUpperCase()),
-        bars(3, 'c'), h('span', { class: 'm-foot' }, template.name.toUpperCase())),
-      sheet('Certificate', 'm-cert',
-        h('span', { class: 'm-head' }, 'CERTIFICATE'), bars(6),
-        h('span', { class: 'm-signs' }, h('i', {}), h('i', {}))),
-      sheet('Contents', 'm-toc',
-        h('span', { class: 'm-head' }, 'TABLE OF CONTENTS'), [70, 55, 80, 60, 75, 50, 65].map(tocRow)),
-      sheet('Chapter 1', 'm-ch',
-        h('span', { class: 'm-head' }, 'CHAPTER 1'), h('span', { class: 'm-sec' }, '1.1  BACKGROUND'), bars(4),
-        h('span', { class: 'm-fig' }, 'Figure 1.1'), bars(3), h('span', { class: 'm-pn' }, '1')));
+    home.querySelector('#resume').hidden = !working;
+    home.querySelector('#draft-title').textContent = draftTitle || 'Untitled report';
+    home.querySelector('#draft-college').textContent = template.name;
+    home.querySelector('#sample-title').textContent = draftTitle || 'Smart attendance system';
+    home.querySelector('#sample-college').textContent = template.name;
+    home.querySelector('#start-over').onclick = startOver;
+    home.querySelector('#continue').onclick = () => go(resume);
 
-    // Option 1: a college the site already knows.
-    const builtIns = Object.values(TEMPLATES);
-    const collegeSel = h('select', { class: 'big-select', 'aria-label': 'Your college' },
-      builtIns.map((t) => h('option', { value: t.id }, t.name)));
     if (TEMPLATES[state.college]) collegeSel.value = state.college;
-    const startWithCollege = () => {
+    const start = home.querySelector('#start-college');
+    start.disabled = false;
+    start.onclick = () => {
       const t = TEMPLATES[collegeSel.value];
       const switched = t.id !== template.id;
       if (switched) applyTemplate(t);
       renderAll();
       go(working && !switched && steps.some((st) => st.id === resume) ? resume : 'sec-details');
     };
-
-    // Option 2: read the college's guideline.
-    const uploadStatus = h('div', { class: 'upload-status' });
-
-    const choices = h('section', { class: 'choices', id: 'choose' },
-      h('h2', {}, working ? 'Or change your college’s format' : 'Choose how to start'),
-      h('p', { class: 'section-sub' }, working ? 'Your draft stays as it is.' : 'Pick one. You can change it later.'),
-      h('div', { class: 'choice-grid' },
-        h('div', { class: 'choice' },
-          h('span', { class: 'choice-tag' }, 'Quickest'),
-          h('div', { class: 'choice-icon' }, icon('college')),
-          h('h3', {}, 'Select your college'),
-          h('p', {}, 'Your college’s format is already set up. Pick it and start writing.'),
-          h('ul', { class: 'choice-points' },
-            h('li', {}, 'Official chapters and section list'),
-            h('li', {}, 'Declaration, certificate and signatories filled in'),
-            h('li', {}, 'Nothing to set up')),
-          collegeSel,
-          h('button', { type: 'button', class: 'btn primary big wide', onclick: startWithCollege }, 'Start with this college →')),
-        h('div', { class: 'choice' },
-          h('span', { class: 'choice-tag alt' }, 'Any college'),
-          h('div', { class: 'choice-icon' }, icon('upload')),
-          h('h3', {}, 'Upload your guideline'),
-          h('p', {}, 'College not listed, or the format changed? Upload the guideline (and a sample report if you have one). We read the margins, fonts and chapters for you.'),
-          dropZone((files) => readUploads(files, uploadStatus)),
-          uploadStatus,
-          h('p', { class: 'choice-foot' }, 'A format file from a classmate (.json) works here too. No file? ',
-            h('button', { type: 'button', class: 'link-btn inline', onclick: () => { lastRead = null; useFormat(CF.blankFormat()); renderAll(); go('sec-format'); } }, 'Set it up by hand')))));
-
-    const resumeCard = working
-      ? h('section', { class: 'resume-card' },
-        h('div', { class: 'resume-info' },
-          h('span', { class: 'resume-label' }, 'Your draft'),
-          h('b', {}, draftTitle || 'Untitled report'),
-          h('span', { class: 'resume-meta' }, template.name)),
-        h('div', { class: 'resume-actions' },
-          h('button', { type: 'button', class: 'btn', onclick: startOver }, 'Start a new one'),
-          h('button', { type: 'button', class: 'btn primary', onclick: () => go(resume) }, 'Continue my report →')))
-      : null;
-
-    return h('div', { class: 'home-wrap' },
-      h('section', { class: 'hero center' },
-        h('span', { class: 'pill' }, h('span', { class: 'pill-dot' }), 'For final-year B.Tech project reports'),
-        h('h1', {}, 'Your project report, perfectly formatted'),
-        h('p', { class: 'lead' }, 'Paste your chapters, get a ready-to-submit PDF in your college’s format. Title page, certificate, contents and page numbers are done for you.'),
-        h('ul', { class: 'trust' },
-          h('li', {}, 'Free'), h('li', {}, 'No sign-up'), h('li', {}, 'Saves as you type'))),
-      resumeCard,
-      choices,
-      h('section', { class: 'preview-wrap' },
-        h('h2', {}, 'What you get'),
-        h('p', { class: 'section-sub' }, 'Every page below is made for you in your college’s format.'),
-        preview),
-      h('section', { class: 'how-wrap' },
-        h('h2', {}, 'How it works'),
-        h('ol', { class: 'how' },
-          howStep('1', 'format', 'Choose your format', 'Pick your college, or upload its guideline and check what we found.'),
-          howStep('2', 'paste', 'Paste your chapters', 'Copy from Word or Google Docs, one section at a time, and add your diagrams.'),
-          howStep('3', 'pdf', 'Download the PDF', 'Check the preview, then save it as a PDF, ready to print and submit.'))),
-      h('section', { class: 'auto' },
-        h('h2', {}, 'Made for you automatically'),
-        h('ul', { class: 'chips' },
-          ['Title page', 'Declaration', 'Certificate', 'Acknowledgement', 'Table of contents',
-            'List of figures & tables', 'Figure & table numbers', 'Page numbers', 'Fonts, margins & spacing']
-            .map((t) => h('li', {}, t)))));
+    uploadStatus.replaceChildren();
+    home.querySelector('#manual').onclick = () => {
+      lastRead = null;
+      useFormat(CF.blankFormat());
+      renderAll();
+      go('sec-format');
+    };
+    return home;
   }
 
   // ---------- render page ----------

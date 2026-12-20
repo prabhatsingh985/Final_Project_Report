@@ -1,0 +1,40 @@
+---
+import Icon from './Icon.astro';
+import Guide from './Guide.astro';
+---
+<header class="topbar sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur-md">
+  <div class="mx-auto flex h-17 max-w-[1272px] items-center justify-between gap-3 px-4 sm:h-19 sm:px-8 lg:px-12">
+    <a href="#start" class="flex items-center gap-2.5 font-display text-[17px] leading-tight font-extrabold tracking-[-0.045em] sm:text-[21px]" aria-label="Project Report Maker home">
+      <img class="w-8 sm:w-9" src="/mark.svg" alt="" width="36" height="38" />
+      <span class="brand-title">Project Report Maker</span>
+    </a>
+    <div class="flex items-center gap-2 sm:gap-6">
+      <button id="show-guide" class="inline-flex items-center gap-2 p-1 text-[15px] font-semibold text-slate-600 hover:text-brand" aria-label="How it works" aria-haspopup="dialog">
+        <Icon name="help" size={19} />
+        <span class="hidden sm:inline">How it works</span>
+      </button>
+      <span id="save-status" class="text-sm font-medium text-muted" aria-live="polite"></span>
+      <details class="relative" id="draft-menu">
+        <summary class="btn">
+          <Icon name="folder" size={18} /> My draft <Icon name="down" size={16} />
+        </summary>
+        <div class="menu-list absolute top-[calc(100%+10px)] right-0 grid w-70 max-w-[92vw] gap-1 rounded-2xl border border-line bg-white p-2 shadow-lg">
+          <button type="button" id="btn-export">
+            <Icon name="download" /> <span>Save to a file<small>Keep a copy or share with your team</small></span>
+          </button>
+          <label>
+            <Icon name="folder" /> <span>Open a saved file<small>Continue from a JSON draft</small></span>
+            <input type="file" id="input-import" accept=".json,application/json" class="sr-only" />
+          </label>
+          <button type="button" class="text-red-700" id="btn-reset">
+            <Icon name="plus" /> <span>Start a new report<small>Clear your current draft</small></span>
+          </button>
+        </div>
+      </details>
+      <button type="button" class="btn primary" id="btn-generate-top">
+        <Icon name="download" size={17} /> Download PDF
+      </button>
+    </div>
+  </div>
+</header>
+<Guide />

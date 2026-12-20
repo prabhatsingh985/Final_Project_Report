@@ -1,0 +1,144 @@
+/* The editor creates one step at a time. Keep form styling local to it. */
+@layer components {
+  .layout:not(.home) {
+    @apply mx-auto grid max-w-[1224px] items-start gap-7 px-3 py-5 sm:px-6 sm:py-8 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)];
+  }
+  .sidebar {
+    @apply sticky top-[105px] max-h-[calc(100dvh-132px)] overflow-auto rounded-2xl border border-line bg-white px-3 pt-1 pb-4 shadow-panel max-lg:hidden;
+    scrollbar-width: thin;
+  }
+  .side-group { @apply px-3 pt-5 pb-2 text-[11px] font-bold tracking-[.09em] text-muted uppercase; }
+  .side-link { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm leading-snug font-medium text-muted hover:bg-violet-50 hover:text-ink; }
+  .side-dot { @apply grid size-3.5 shrink-0 place-items-center rounded-full border-[1.5px] border-slate-300; }
+  .side-link.active { @apply bg-tint font-semibold text-brand; }
+  .active .side-dot { @apply border-2 border-brand bg-brand; box-shadow: inset 0 0 0 2px white; }
+  .done .side-dot { @apply border-emerald-600 bg-emerald-600 shadow-none; }
+  .done .side-dot::before { content: ""; width: 8px; height: 4px; border: solid white; border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+  #main, .card, .side-link { min-width: 0; overflow-wrap: anywhere; }
+  .card { @apply rounded-2xl border border-line bg-white p-5 shadow-panel sm:rounded-[22px] sm:p-8 lg:px-10; }
+  .step-top { @apply mb-6; }
+  .step-count { @apply mb-2.5 flex items-center justify-between gap-3 text-sm font-bold text-brand; }
+  .progress { @apply h-1.5 overflow-hidden rounded-full bg-tint; }
+  .progress span { @apply block h-full rounded-full bg-brand; }
+  .card .step-count .jump { @apply w-[58%] max-w-[260px] truncate px-2 py-1.5 text-sm lg:hidden; }
+  .card-head { @apply mb-6; }
+  .card-head h1 { @apply font-display text-[25px] leading-tight font-extrabold tracking-[-.035em] sm:text-3xl; }
+  .card-sub { @apply mt-2 max-w-[68ch] text-[15px] leading-relaxed text-muted; }
+  .sub-h { @apply mt-7 mb-3.5 border-t border-line pt-6 font-display text-[18px] font-bold tracking-tight; }
+  .sub-h.first { @apply mt-0 border-t-0 pt-0; }
+  .sub-h4 { @apply mt-4 mb-2 font-semibold; }
+  .step-nav { @apply mt-8 flex items-center justify-between gap-2 border-t border-line pt-6; }
+  .step-nav .btn { @apply min-w-0 min-h-11; }
+  .step-nav .btn:first-child { @apply shrink-0; }
+  .step-saved { @apply text-xs text-muted max-md:hidden; }
+
+  /* Fields and repeating rows */
+  .card .grid { @apply grid-cols-2 gap-x-5 gap-y-4; }
+  .card .grid-4 { @apply md:grid-cols-4; }
+  .span-2 { grid-column: span 2; }
+  .field, .row-col { @apply flex min-w-0 flex-col gap-1.5; }
+  .field-label { @apply text-sm font-semibold; }
+  .field-help, .figs-help { @apply text-[13px] text-muted; }
+  .card :is(input[type=text], input.num, select, textarea) {
+    @apply min-w-0 w-full rounded-[10px] border border-control bg-white px-3.5 py-2.5 text-[15px] leading-relaxed text-ink;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .card :is(input, select, textarea):focus, .rte:focus-within {
+    @apply border-brand outline-hidden;
+    box-shadow: 0 0 0 3px var(--color-tint);
+  }
+  .card input[type=checkbox] { @apply size-4 shrink-0 accent-brand; }
+  .card :is(input, textarea)::placeholder, .rte-body:empty::before { color: #76798f; }
+  .card textarea { @apply block resize-y; }
+  .check { @apply mt-3 inline-flex cursor-pointer items-center gap-2 text-sm; }
+  .rows, .students { @apply flex flex-col items-start gap-3; }
+  .row-item { @apply flex w-full items-end gap-3; }
+  .row-item .icon-btn { @apply mb-1; }
+  .students .row-col:nth-child(2) { flex: 1; }
+  .sub-head { @apply mb-3 flex items-center gap-2; }
+  .sub-num { @apply shrink-0 text-sm font-bold text-brand; }
+  .sub-title { @apply font-semibold; }
+  .subs, .ch-list { @apply flex flex-col items-start gap-6; }
+  .sub-block, .ch-item { @apply w-full min-w-0; }
+  .sub-block + .sub-block, .ch-item + .ch-item { @apply border-t border-line pt-6; }
+  .hint { @apply mb-3 text-sm leading-relaxed text-muted; }
+
+  /* Rich text, images, and paper uploads */
+  .rte { @apply overflow-hidden rounded-xl border border-control bg-white; }
+  .rte-toolbar { @apply flex flex-wrap items-center gap-0.5 border-b border-line bg-[#f8f8fc] p-1.5; }
+  .rte-btn { @apply min-w-8 rounded-md px-2 py-1.5 text-sm hover:bg-tint hover:text-brand; }
+  .rte-sep { @apply mx-1 h-4 w-px bg-control; }
+  .rte-spacer { flex: 1; }
+  .rte-count { @apply px-2 text-[13px] text-muted; }
+  .rte-count.over { @apply font-bold text-red-700; }
+  .rte-body { @apply max-h-[520px] min-h-36 overflow-auto px-4 py-3.5 text-base leading-relaxed outline-none; }
+  .rte-body:empty::before { content: attr(data-placeholder); }
+  .rte-body p { margin-bottom: .6em; }
+  .rte-body table { margin: .5em 0; }
+  .rte-body td, .rte-body th { @apply border border-slate-400 px-2 py-1; }
+  .rte-body ul, .help-list { @apply list-disc pl-6; }
+  .rte-body ol { @apply list-decimal pl-6; }
+  .figs, .paper-pages { @apply mt-3 flex flex-wrap items-center gap-3; }
+  .fig-list { @apply grid w-full min-w-0 gap-3; }
+  .fig-list:empty, .paper-pages:empty { display: none; }
+  .fig-card { @apply flex items-center gap-3 rounded-xl border border-line bg-slate-50 p-3; }
+  .fig-card img { @apply size-20 rounded-md object-contain sm:w-28; }
+  .fig-fields { @apply grid min-w-0 flex-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_138px]; }
+  .fig-actions { @apply flex flex-col gap-1; }
+  .fig-actions.row { flex-direction: row; }
+  .paper-pages { @apply mb-3; }
+  .paper-thumb { @apply grid justify-items-center gap-2 text-sm text-muted; }
+  .paper-thumb img { @apply h-40 w-28 border border-line object-contain; }
+
+  /* Help, optional sections, and format settings */
+  .tip, .banner, .read-report { @apply my-5 rounded-xl bg-[#f5f3ff] p-4 text-sm leading-relaxed text-[#4b4774]; }
+  .tip { @apply flex items-baseline gap-3; }
+  .tip-mark { @apply text-sm font-bold text-brand; }
+  .more { @apply mt-5 rounded-xl border border-line; }
+  .more > summary { @apply flex items-center justify-between gap-4 rounded-xl bg-[#fafaff] px-4 py-3.5 text-sm font-semibold hover:text-brand; }
+  .more > summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--color-brand); }
+  .more[open] > summary::after { content: "−"; }
+  .more-body { @apply p-4; }
+  .more-body > *:first-child { margin-top: 0; }
+  .more-body .field + .field { margin-top: 1rem; }
+  .more-body .grid .field { margin-top: 0; }
+  .help-list { @apply grid gap-2 text-sm leading-relaxed; }
+  .found { @apply my-3 flex flex-wrap gap-2; }
+  .found li { @apply rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900; }
+  .missing { @apply mt-2; }
+  .format-tools, .logos { @apply mt-6 grid gap-4 md:grid-cols-2; }
+  .format-tools > div, .logo-pick { @apply rounded-xl border border-line p-4; }
+  .format-tools .hint { @apply mt-1; }
+  .logo-pick { @apply flex items-center gap-3; }
+  .logo-btns { @apply mt-1 flex flex-wrap gap-1; }
+  .logo-pick img, .logo-empty { @apply grid size-18 shrink-0 place-items-center rounded-md bg-slate-50 object-contain text-xs text-muted; }
+  .checklist { @apply mb-6 rounded-xl border p-4 text-sm; }
+  .checklist.ok { @apply border-emerald-200 bg-emerald-50 text-emerald-900; }
+  .checklist.warn { @apply border-amber-200 bg-amber-50/65 text-amber-950; }
+  .checklist ul { @apply mt-2 grid gap-x-6 sm:grid-cols-2; }
+  .checklist li { @apply flex items-center justify-between gap-2 border-t border-amber-200/60 py-2; }
+  .checklist button { @apply shrink-0; }
+  .steps { @apply mb-5 grid list-decimal gap-2 pl-6 text-[15px]; }
+
+  @media (width < 40rem) {
+    .card .grid:not(.grid-4) { grid-template-columns: minmax(0, 1fr); }
+    .grid:not(.grid-4) .span-2 { grid-column: auto; }
+    .card :is(input[type=text], input.num, select, textarea) { padding-inline: .625rem; font-size: 16px; }
+    .students .row-col:nth-child(2) { flex: 1.35; }
+    .step-nav .btn { font-size: 14px; padding-inline: .75rem; }
+    .row-item, .sub-head { gap: 6px; }
+    .rows .row-item:has(.row-col:nth-child(3)) { display: grid; grid-template-columns: 1fr auto; }
+    .rows .row-item:has(.row-col:nth-child(3)) .row-col { grid-column: 1; }
+    .sub-head { flex-wrap: wrap; }
+    .card .sub-title { flex-basis: 100%; order: 2; }
+    .sub-num { margin-right: auto; }
+    .fig-card { flex-wrap: wrap; }
+    .fig-actions { flex-direction: row; }
+    .more-body { padding: .75rem; }
+    .rte-btn { font-size: 13px; }
+  }
+  @media (width < 24rem) {
+    .card { padding: 1rem; }
+    .step-nav .btn { padding-inline: .5rem; }
+  }
+}

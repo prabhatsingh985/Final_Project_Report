@@ -1,0 +1,31 @@
+---
+import Header from '../components/Header.astro';
+import Start from '../components/Start.astro';
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Format your B.Tech project report using your college template or an uploaded guideline. Add chapters, figures and references and save the finished report as a PDF." />
+    <meta name="theme-color" content="#faf9ff" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <title>Project Report Maker | B.Tech project reports</title>
+  </head>
+  <body>
+    <Header />
+    <div class="layout home" id="layout">
+      <nav class="sidebar" id="sidebar" aria-label="Report steps"></nav>
+      <main id="main">
+        <Start />
+      </main>
+    </div>
+    <noscript>Enable JavaScript to edit your report in this browser.</noscript>
+    <script>
+      import '../engine/shared.js';
+      import '../engine/guideline-reader.js';
+      import '../scripts/editor.js';
+    </script>
+  </body>
+</html>

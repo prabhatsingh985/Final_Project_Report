@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Astro gives these files a new URL when the contents change.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# These URLs are fixed by the college template and guideline reader.
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+
+/js/vendor/pdfjs/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600

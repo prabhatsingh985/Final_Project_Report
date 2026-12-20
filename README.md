@@ -1,58 +1,65 @@
 # Project Report Maker
 
-A website for final-year B.Tech students. They pick their college, paste their project content, and download the report as a PDF in the college's official major-project format.
+A B.Tech report editor built with Astro and Tailwind CSS 4. Astro builds two static HTML pages. Students edit their reports, read college guidelines and generate PDFs in their own browsers. There is no application server, login or database.
 
-- No login and no server code. It's a static site.
-- The start page offers two ways in: **Select your college** (a ready-made format) or **Upload your guideline** (any college, see below).
-- The editor then shows one step at a time (Basic details → Abstract → each chapter → References → Appendix → Download), with Back/Next buttons and a progress bar. Optional fields are folded away.
-- Drafts autosave in the browser. **My draft → Save to a file / Open a saved file** move a draft between computers or teammates.
-- Content pasted from Word, Google Docs or PDFs keeps bold, italic, lists and tables. Fonts, colours and sizes are dropped, so the college format decides the look.
-- Diagrams and images are uploaded per section. They are numbered *Figure 3.1, 3.2…* and listed automatically.
-- Tables pasted into the content are numbered *Table 2.1…*. A line such as `Table: Comparison of methods` directly above a table becomes its caption.
-- Title page, declaration, certificate, acknowledgement, table of contents, lists of tables/figures, and page numbers (Roman for the front pages, Arabic from Chapter 1) are generated.
+## Run locally
 
-## Run it locally
+Use Node.js 22.23.4 or newer and npm. From the project directory run
 
-Any static web server works. With Python:
-
-```powershell
-python -m http.server 5173
+```sh
+npm ci
+npm run dev
 ```
 
-Then open http://localhost:5173. Opening `index.html` directly as a file won't work properly.
+Open the local URL printed by Astro. To check the production build, run `npm run build` followed by `npm run preview`. Keep the same origin (scheme, host and port) to reuse a browser draft. Use **My draft → Save to a file** to move a draft to another origin, device or teammate.
 
-## Host it
+## Student workflow
 
-Upload the folder as-is to any static host (GitHub Pages, Netlify, Cloudflare Pages, Vercel). There is no build step.
+1. Choose the built-in I.T.S Engineering College template, upload guidelines or a sample report, or set up a custom format by hand.
+2. Check the format and add project details. Paste chapters from Word or Google Docs. The editor keeps bold, italic, lists and tables while the college template controls the typography.
+3. Add diagrams to sections. Figures and tables are numbered by chapter. A line like `Table: Comparison of methods` immediately before a table supplies its caption.
+4. Choose **Download PDF → Preview my report**. Check the generated front pages, contents and numbering. Use **Download PDF** in the preview and choose **Save as PDF** in the print dialog.
 
-## How it works
+Guidelines can be text PDFs, DOCX, TXT or a classmate's JSON format. Check the extracted margins, font, spacing, chapters, word limits and certificate wording in **College format**. Scanned PDFs need a text version. **Save format file** exports the format separately from the draft.
 
-| File | Role |
-|---|---|
-| `index.html`, `js/app.js`, `css/app.css` | The editor |
-| `js/sanitize.js` | Cleans pasted HTML |
-| `js/templates/*.js` | One file per built-in college: page set-up, fixed text, chapter list |
-| `js/custom-format.js` | Formats made on the site: plain settings stored inside the draft, turned into a template |
-| `js/guideline-reader.js` | Reads an uploaded guideline or sample report in the browser and fills in a format |
-| `js/vendor/pdfjs/` | [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), used only to read the text of uploaded PDFs |
-| `js/render.js` | Builds the report HTML from the draft and the college template |
-| `report.html`, `js/report-runtime.js`, `css/report.css` | Lays the report out into A4 pages with [Paged.js](https://pagedjs.org) and adds page numbers; **Download PDF** opens the browser's print dialog |
+Browser storage is limited. If the editor warns that images are too large to autosave, export a draft file before closing the tab. The preview can also read a draft directly from its opener. Drafts use the original `project-report-maker.draft.v1` and `project-report-maker.step` keys.
 
-## Uploaded guidelines (any college)
+## Structure
 
-Students upload their college's guideline (PDF or Word) and, if they have one, a sample report. Everything runs in the browser, with no AI and no server:
+| Path | Responsibility |
+| --- | --- |
+| `src/pages/index.astro` | Editor and start page |
+| `src/components/` | Navigation, instructions, start choices, illustrations and page examples |
+| `src/styles/` | Tailwind theme, responsive layouts and generated editor controls |
+| `src/scripts/editor.js` | Step navigation, existing form logic, uploads and draft storage |
+| `src/engine/shared.js` | Registers templates and shared utilities for both pages |
+| `src/engine/` | Paste cleanup, college formats, guideline parsing, HTML rendering, Paged.js and print rules |
+| `src/pages/report.astro` | Standalone `report.html` preview with the original print stylesheet |
+| `public/assets/` and `public/js/vendor/pdfjs/` | College logos and PDF.js at the paths the engine expects |
+| `tests/` | Browser regression tests and a local HTTP load test |
 
-- From the text it recognises page margins (inches, cm or mm), paper size, font, text and heading sizes, line spacing, the chapter list with its sections (1.1, 1.2…), the abstract word limit, the college and university names, and the declaration / certificate / acknowledgement wording, with names replaced by `{placeholders}`.
-- From a Word (.docx) sample it also reads the file's real margins, font, size and line spacing. Rules written in the guideline win over these.
-- The student checks the result on the **College format** step and can change anything. A scanned PDF (photos of pages) has no text to read; the Word version works instead.
-- **Save format file** downloads the format as `.json`. A classmate uploads it in the same box and skips the checking.
+To add a college, copy `src/engine/templates/its-greater-noida.js` with a new ID and update the names, logos, chapters, signatories and fixed text. Put logos under `public/assets/<college>/` and import the template once in `src/engine/shared.js`.
 
-The format travels inside the draft (`customFormat`), so the report tab and shared draft files use it too.
+## Hosting and traffic
 
-## Add a built-in college
+Build with `npm ci` and `npm run build`. Publish **only `dist/`** at the root of the site. The included `wrangler.jsonc` uses [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/binding/) without a Worker script. For a local Cloudflare preview use `npx wrangler dev --local`.
 
-1. Copy `js/templates/its-greater-noida.js` to a new file and change the `id`, names, logos, signatories, chapters and fixed text.
-2. Put the logos in `assets/<college>/`.
-3. Add a `<script>` tag for the new file in **both** `index.html` and `report.html`.
+- HTML can revalidate on each visit. [Cloudflare headers](https://developers.cloudflare.com/workers/static-assets/headers/) in `public/_headers` cache content-hashed JS, CSS and local fonts for a year. Stable logo and PDF.js paths get a shorter lifetime. Configure equivalent rules if using another host.
+- Paged.js is requested only for report previews. PDF.js and its worker load only when reading a PDF. Editing, saving and pagination create no API traffic.
+- Keep the editor, report page and assets on the same origin. Avoid per-request server rendering. A new origin cannot read existing students’ local drafts.
 
-The new college then shows up in the college dropdown.
+## Verification
+
+Build first. The Playwright tests use installed Chrome on Windows and Playwright Chromium elsewhere. Set `PLAYWRIGHT_CHANNEL` to override that choice. Use `npx playwright install chromium` if you need the Playwright browser.
+
+```sh
+npm run build
+npm test
+npm run test:load
+```
+
+Set `TEST_SERVER` to `dev` or `cloudflare` before `npm test` to check Astro development mode or the local Wrangler emulator. The Cloudflare run also verifies asset cache headers and checks that project files are private.
+
+The load test starts a local Astro preview on loopback and schedules 1,700 HTTP GETs per second for 60 seconds. It models ten fresh visits per guideline PDF and report preview, including JS, fonts, CSS, logos and the PDF libraries. It checks response status and body size, reports throughput and p95 latency, and exits unsuccessfully for errors or throughput below 100,000 requests/minute. Use `npm run test:load -- 10` for a shorter run.
+
+100,000 requests per minute is about 1,667 HTTP requests per second. A single visit can involve several requests. Local results measure this machine and the static build. Before launch, validate an authorized staging deployment under the expected regional traffic mix, including cold caches and deadline bursts. Monitor edge cache hits, p95 latency, 429 and 5xx responses. The included test only contacts localhost.

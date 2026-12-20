@@ -1,0 +1,39 @@
+---
+import Icon from './Icon.astro';
+const steps = [
+  ['college', 'Choose your format', 'Pick your college or upload its guidelines. Check the margins, fonts and chapter titles. You can also enter these by hand.'],
+  ['pen', 'Add your project', 'Fill in your team details, then paste each chapter from Word or Google Docs. Lists and tables carry over. Add diagrams under each section.'],
+  ['download', 'Preview and save', 'Select Download PDF, check the list of missing details and open the preview. Select Download PDF again, then choose Save as PDF in the print window.'],
+] as const;
+---
+<dialog id="guide" class="m-auto w-[min(92vw,32rem)] rounded-3xl bg-white p-6 text-ink shadow-2xl backdrop:bg-ink/35 sm:p-8" aria-labelledby="guide-title">
+  <form method="dialog" class="mb-6 flex items-center justify-between gap-4">
+    <h2 id="guide-title" class="font-display text-2xl font-extrabold tracking-tight">How it works</h2>
+    <button class="icon-btn" aria-label="Close"><Icon name="close" /></button>
+  </form>
+  <ol class="grid gap-6">
+    {steps.map(([icon, title, body], i) => (
+      <li class="flex items-start gap-4">
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-brand"><Icon name={icon} /></span>
+        <div>
+          <h3 class="mb-1 font-bold">{i + 1}. {title}</h3>
+          <p class="text-[15px] leading-relaxed text-muted">{body}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <p class="mt-6 border-t border-line pt-5 text-sm text-muted">Drafts stay in this browser. Use <b>My draft</b> to save a copy before changing devices.</p>
+</dialog>
+<script>
+  const guide = document.querySelector<HTMLDialogElement>('#guide')!;
+  document.querySelector('#show-guide')!.addEventListener('click', () => guide.showModal());
+  guide.addEventListener('click', (event) => {
+    if (event.target === guide && !guide.matches(':hover')) guide.close();
+  });
+  const drafts = document.querySelector<HTMLDetailsElement>('#draft-menu')!;
+  drafts.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    drafts.open = false;
+    drafts.querySelector('summary')!.focus();
+  });
+</script>
