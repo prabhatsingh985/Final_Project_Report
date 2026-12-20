@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+---
+<footer class="border-t border-line bg-white text-sm text-muted">
+  <div class="mx-auto flex max-w-[1032px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
+    <div class="flex items-center gap-2">
+      <img src="/mark.svg" alt="" width="32" height="32" />
+      <span>© {new Date().getFullYear()} Project Report Maker</span>
+    </div>
+    <a href="#top" class="inline-flex min-h-10 items-center gap-2 font-bold hover:text-brand">
+      Back to top <Icon name="right" size={17} class="-rotate-90 text-brand" />
+    </a>
+  </div>
+</footer>
+
+<style>
+  :global(.layout:not(.home)) + footer { display: none; }
+  @media (width < 24rem) {
+    footer > div { flex-direction: column; gap: 4px; }
+  }
+</style>

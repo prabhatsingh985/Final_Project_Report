@@ -2,6 +2,7 @@
 import reportStyles from '../engine/report.css?raw';
 import previewStyles from '../styles/preview.css?raw';
 import Icon from '../components/Icon.astro';
+import SocialMeta from '../components/SocialMeta.astro';
 ---
 <!doctype html>
 <html lang="en">
@@ -10,6 +11,7 @@ import Icon from '../components/Icon.astro';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <meta name="robots" content="noindex" />
+    <SocialMeta />
     <title>Project Report</title>
     <!-- Paged.js reads these rules itself, so keep them out of Vite's CSS pipeline. -->
     <style is:inline set:html={reportStyles}></style>
@@ -31,7 +33,7 @@ import Icon from '../components/Icon.astro';
     <template id="preview-ui">
       <div class="rp-status" role="status">
         <div>
-          <img src="/mark.svg" alt="" width="42" height="44" />
+          <img src="/mark.svg" alt="" width="44" height="44" />
           <strong>Preparing your report…</strong>
           <p class="rp-reason" hidden></p>
           <a class="rp-back" href="/editor/" hidden><Icon name="back" size={17} /> Back to editor</a>

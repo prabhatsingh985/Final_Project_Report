@@ -1,0 +1,26 @@
+---
+// Static pages share the public app card. A student's draft only exists in their browser.
+const site = import.meta.env.PUBLIC_SITE_URL || Astro.site || process.env.CF_PAGES_URL;
+const home = site ? new URL('/', site) : undefined;
+const image = '/social/preview.jpg';
+const imageUrl = home ? new URL(image, home).href : image;
+const title = 'Project Report Maker | B.Tech project reports';
+const description = 'Format your B.Tech project report using your college template or an uploaded guideline. Add chapters, figures and references and save the finished report as a PDF.';
+const alt = 'Project Report Maker – Your project report, perfectly formatted. A purple report book with a graduation cap and pencil.';
+---
+<meta name="description" content={description} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Project Report Maker" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{home && <meta property="og:url" content={home.href} />}
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={alt} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={alt} />

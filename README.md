@@ -50,6 +50,12 @@ Build with `npm ci` and `npm run build`. Publish **only `dist/`** at the root of
 - Paged.js is requested only for report previews. PDF.js and its worker load only when reading a PDF. Editing, saving and pagination create no API traffic.
 - Keep the editor, report page and assets on the same origin. Avoid per-request server rendering. A new origin cannot read existing students’ local drafts.
 
+## Social previews
+
+Set `PUBLIC_SITE_URL` to the public HTTPS origin in the build environment or a local `.env` file before running `npm run build`. For example, use `PUBLIC_SITE_URL=https://reports.example.org` with your own domain. The build falls back to Astro's configured site or `CF_PAGES_URL` when available. Without an origin, the image path is relative and some social platforms may skip the preview.
+
+Share the homepage link. All routes use the same public card, and sharing a link never includes a student's draft. The wide card is `public/social/preview.jpg` (1200 × 630). Use `square.jpg` (1080 × 1080) and `story.jpg` (1080 × 1920) from the same directory for direct uploads.
+
 ## Verification
 
 Build first. The Playwright tests use installed Chrome on Windows and Playwright Chromium elsewhere. Set `PLAYWRIGHT_CHANNEL` to override that choice. Use `npx playwright install chromium` if you need the Playwright browser.

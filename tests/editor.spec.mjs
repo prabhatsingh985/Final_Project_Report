@@ -8,6 +8,42 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#start-college')).toBeEnabled();
 });
 
+test('FAQ and footer work on mobile and stay out of the editor', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const faq = page.getByRole('region', { name: 'Frequently asked questions' });
+  const question = faq.getByText('Where is my draft saved?');
+  const answer = faq.getByText(/Your draft saves in this browser/);
+  await expect(answer).toBeHidden();
+  await question.focus();
+  await page.keyboard.press('Enter');
+  await expect(answer).toBeVisible();
+  await question.click();
+  await expect(answer).toBeHidden();
+  await page.getByRole('link', { name: 'Back to top' }).click();
+  await expect(page.locator('.intro')).toBeInViewport();
+  await page.locator('#start-college').click();
+  await expect(faq).toBeHidden();
+  await expect(page.getByRole('contentinfo')).toBeHidden();
+  await page.locator('#home-link').click();
+  await expect(faq).toBeVisible();
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+});
+
+test('social previews use the public wide card', async ({ page }) => {
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  const { pathname } = new URL(image, page.url());
+  expect(pathname).toBe('/social/preview.jpg');
+  const dimensions = await page.evaluate(async path => {
+    const card = new Image();
+    card.src = path;
+    await card.decode();
+    return [card.naturalWidth, card.naturalHeight];
+  }, pathname);
+  expect(dimensions).toEqual([1200, 630]);
+});
+
 test('start page, instructions, and local draft controls', async ({ page }) => {
   const files = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
   expect(files.every(url => new URL(url).origin === new URL(page.url()).origin)).toBeTruthy();

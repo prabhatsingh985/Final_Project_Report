@@ -1,5 +1,7 @@
 ---
 import Header from './Header.astro';
+import Footer from './Footer.astro';
+import SocialMeta from './SocialMeta.astro';
 import Start from './Start.astro';
 import Prompt from './Prompt.astro';
 import Chapters from './Chapters.astro';
@@ -12,13 +14,13 @@ const { editing = false } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Format your B.Tech project report using your college template or an uploaded guideline. Add chapters, figures and references and save the finished report as a PDF." />
+    <SocialMeta />
     <meta name="theme-color" content="#faf9ff" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     {editing && <meta name="robots" content="noindex" />}
     <title>{editing ? 'Editor | Project Report Maker' : 'Project Report Maker | B.Tech project reports'}</title>
   </head>
-  <body>
+  <body id="top">
     <Header />
     <Prompt />
     <Chapters />
@@ -28,6 +30,7 @@ const { editing = false } = Astro.props;
         <Start />
       </main>
     </div>
+    <Footer />
     <noscript>Enable JavaScript to edit your report in this browser.</noscript>
     <script>
       import '../engine/shared.js';

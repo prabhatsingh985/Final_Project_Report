@@ -1,0 +1,63 @@
+---
+import Icon from './Icon.astro';
+
+const questions = [
+  [
+    'What if my college isn’t listed?',
+    'Upload your college’s guidelines or a sample report, then check the settings under College format. You can also set up the format manually for any project type.',
+  ],
+  [
+    'Which guideline files can I upload?',
+    'Use a PDF with selectable text, a Word document (.docx), a TXT file or a JSON format file from Project Report Maker. If your PDF is a scan, try the original Word document.',
+  ],
+  [
+    'Can I paste chapters from Word or Google Docs?',
+    'Yes. Paste the text into each section. Bold, italics, lists and tables carry over. Add diagrams separately so the editor can number them by chapter.',
+  ],
+  [
+    'Can I change the chapter order?',
+    'Choose Edit beside Chapters, or Edit chapters on mobile. Use the arrows to move chapters, then select Save changes. The chapter numbers and table of contents update automatically.',
+  ],
+  [
+    'Where is my draft saved?',
+    'Your draft saves in this browser on this device. Before switching devices or clearing browser data, open My draft and choose Save to a file. Use Open a saved file to continue from that copy.',
+  ],
+  [
+    'How do I download my report as a PDF?',
+    'Select Preview in the editor and check the pages. Choose Download PDF, then select Save as PDF in the print window.',
+  ],
+];
+---
+<section aria-labelledby="faq-title" class="grid gap-8 border-t border-line py-12 sm:py-16 md:grid-cols-[1fr_2fr] lg:gap-16">
+  <div>
+    <h2 id="faq-title" class="text-center font-display text-[28px] leading-tight font-extrabold tracking-tight text-balance sm:text-3xl md:text-left lg:text-4xl">
+      Frequently asked <span class="relative inline-block text-brand">questions<svg aria-hidden="true" viewBox="0 0 180 12" class="absolute top-full left-0 w-full fill-[#ffd259]">
+        <path d="M1 9Q71-7 179 6L161 7L171 10Q101 4 6 12Z" />
+      </svg></span>
+    </h2>
+    <svg aria-hidden="true" viewBox="0 0 182 140" class="mt-10 hidden w-40 md:block" fill="none" stroke="#7557d9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+      <g transform="rotate(-10 66 57)">
+        <path fill="#d7ccff" d="M38 22h57q18 0 18 18v26q0 18-18 18H55l-22 15 5-15q-18 0-18-18V40q0-18 18-18Z" />
+        <path stroke-width="5" d="M56 44c1-13 23-13 23 0 0 10-12 8-12 16m0 10v.5" />
+      </g>
+      <g transform="rotate(9 121 91)">
+        <path fill="#fff" d="M97 65h45q16 0 16 16v17q0 15-15 15l5 13-21-13H97q-15 0-15-15V81q0-16 15-16Z" />
+        <path stroke-width="7" d="M105 89h.1m15 0h.1m15 0h.1" />
+      </g>
+      <path d="M12 26 4 20m18-3-4-10m111 36q12 0 13-15 1 14 13 15-12 1-13 15-1-14-13-15Z" fill="#ffda6c" />
+    </svg>
+  </div>
+  <div class="divide-y divide-line rounded-[22px] border border-line bg-white px-5 shadow-panel sm:px-7">
+    {questions.map(([question, answer]) => (
+      <details class="group">
+        <summary class="flex items-center justify-between gap-4 py-5 leading-snug font-bold hover:text-brand group-open:text-brand sm:text-[17px]">
+          {question}
+          <span class="grid size-7 shrink-0 place-items-center rounded-full bg-tint text-brand group-open:bg-brand group-open:text-white">
+            <Icon name="plus" size={17} class="transition-transform group-open:rotate-45" />
+          </span>
+        </summary>
+        <p class="-mt-1 pb-5 text-[15px] leading-relaxed text-muted sm:pr-10 sm:text-base">{answer}</p>
+      </details>
+    ))}
+  </div>
+</section>
