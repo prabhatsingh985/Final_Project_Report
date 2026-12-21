@@ -251,6 +251,112 @@ test('read PDF guidelines on demand and pass custom settings to the preview', as
   await expect(page.getByLabel('Project title')).toHaveValue('Custom report');
 });
 
+test('a single-chapter PDF uses the latest sections and the specified font sizes on immediate preview', async ({ page, context }) => {
+  const sample = await context.newPage();
+  await sample.setContent('<p>Body text: 16 pt<br>Chapter heading: 12 pt<br>Section heading: 10 pt<br>Abstract: 1,200 words<br>Chapter 1: Case Study<br>1.1 Findings</p>');
+  const buffer = await sample.pdf();
+  await sample.close();
+  await page.locator('#guidelines input').setInputFiles({ name: 'guide.pdf', mimeType: 'application/pdf', buffer });
+  await expect(page.locator('.ch-subs')).toHaveCount(1);
+  await expect(page.locator('.ch-subs')).toHaveValue('Findings');
+  await expect(page.getByLabel('Text size (pt)')).toHaveValue('16');
+  await expect(page.getByLabel('Chapter heading (pt)')).toHaveValue('12');
+  await expect(page.getByLabel('Section heading (pt)')).toHaveValue('10');
+  await expect(page.getByLabel('Abstract word limit')).toHaveValue('1200');
+  await page.locator('.step-nav .primary').click();
+  await page.getByLabel('Project title').fill('Demo');
+  await page.getByLabel('Branch', { exact: true }).fill('EEE');
+  await page.getByLabel('Guide’s name', { exact: true }).fill('Guide');
+  await page.getByPlaceholder('Student 1').fill('Alex');
+  await page.locator('.side-link').filter({ hasText: 'College format' }).click();
+  const popup = page.waitForEvent('popup');
+  // Run both actions in a single browser task, before the delayed format update.
+  await page.locator('.ch-subs').evaluate(el => {
+    el.value = 'Revised scope';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#btn-preview').click();
+  });
+  const preview = await popup;
+  await checkCover(preview);
+  await expect(preview.locator('.chapter-title')).toHaveCount(1);
+  await expect(preview.locator('#ch-1 h2.sec')).toContainText('Revised scope');
+  await expect(preview.locator('#fm-toc')).toContainText('Revised scope');
+  for (const [selector, pt] of [['#ch-1', 16], ['.chapter-title', 12], ['#ch-1 h2.sec', 10]]) {
+    const px = await preview.locator(selector).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    expect(px * 72 / 96).toBeCloseTo(pt, 1);
+  }
+});
+
+test('guidelines read whole word counts, supported font sizes and explicit chapter titles', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const read = async text => (await window.GuidelineReader.readGuidelines([new File([text], 'guide.txt', { type: 'text/plain' })])).format;
+    const counts = [];
+    for (const count of ['50', '125', '1000', '1200', '1500', '1,500', '2000', '2200', '12000']) {
+      counts.push((await read('Abstract up to ' + count + ' words')).abstractMax);
+    }
+    const sizes = await read('16 pt for body text and 12 pt for chapter headings, 9 pt for section headings');
+    const limits = await read('Body font size: 8, Chapter heading: 28 pt and section headings: 22 pt');
+    const prose = await read('Chapter 1 describes the project.');
+    return { counts, sizes, limits, prose };
+  });
+  expect(result.counts).toEqual([50, 125, 1000, 1200, 1500, 1500, 2000, 250, 250]);
+  expect(result.sizes).toMatchObject({ bodySize: 16, headingSize: 12, subheadingSize: 9 });
+  expect(result.limits).toMatchObject({ bodySize: 8, headingSize: 28, subheadingSize: 22 });
+  expect(result.prose.chapters.length).toBeGreaterThan(1);
+});
+
+test('an immediate draft download includes edited sections and only the allowed empty rows', async ({ page }) => {
+  await page.locator('#manual').click();
+  const limit = page.getByLabel('Students per team (max)');
+  await limit.fill('1');
+  await limit.fill('1.5');
+  await expect(page.getByText('Enter a whole number from 1 to 10.')).toBeVisible();
+  await limit.blur();
+  await expect(limit).toHaveValue('1');
+  const download = page.waitForEvent('download');
+  await page.locator('.ch-subs').first().evaluate(el => {
+    el.value = 'Project scope';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#btn-export').click();
+  });
+  const draft = JSON.parse(await readFile(await (await download).path()));
+  expect(draft.details.students).toEqual([{ name: '', roll: '' }]);
+  expect(draft.chapters[0].subsections.map(s => s.title)).toEqual(['Project scope']);
+  expect(draft.customFormat.chapters[0].subsections).toEqual(['Project scope']);
+});
+
+test('reducing the team limit protects entered students and blocks editor and direct previews until resolved', async ({ page, context }) => {
+  await page.locator('#manual').click();
+  await page.locator('.step-nav .primary').click();
+  await page.getByPlaceholder('Student 1').fill('Alex');
+  await page.getByPlaceholder('Student 2').fill('Sam');
+  await page.locator('.side-link').filter({ hasText: 'College format' }).click();
+  await page.getByLabel('Students per team (max)').fill('1');
+  await expect(page.getByText('Your team has 2 students.', { exact: false })).toBeVisible();
+  await page.locator('#btn-preview').click();
+  await expect(page.getByText('Team limit exceeded')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit team' }).click();
+  await expect(page.getByPlaceholder('Student 1')).toHaveValue('Alex');
+  await expect(page.getByPlaceholder('Student 2')).toHaveValue('Sam');
+  await expect(page.getByPlaceholder('Student 3')).toHaveCount(0);
+  await expect(page.locator('#save-status')).toHaveText('✓ Saved');
+  const direct = await context.newPage();
+  await direct.goto('/preview/');
+  await expect(direct.locator('.rp-reason')).toContainText('Your team has 2 students.');
+  await direct.close();
+  await page.getByPlaceholder('Roll no.').nth(1).fill('R2');
+  await page.getByPlaceholder('Student 2').fill('');
+  await expect(page.locator('.students')).toContainText('Your team has 2 students.');
+  await page.locator('.students button[title="Remove this student"]').last().click();
+  await expect(page.locator('.students')).not.toContainText('Your team has');
+  await page.locator('#btn-preview').click();
+  const popup = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Preview anyway' }).click();
+  const preview = await popup;
+  await expect(preview.locator('.rp-toolbar')).toBeVisible({ timeout: 15000 });
+  await expect(preview.locator('.tp-students')).toHaveText('Alex');
+});
+
 test('margin pairs stay together and partial uploads preserve existing dimensions', async ({ page }) => {
   const pages = await page.evaluate(async () => {
     const read = async (text, start) => {

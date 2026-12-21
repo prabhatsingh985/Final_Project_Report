@@ -63,7 +63,7 @@ import { editChapters } from './chapters.js';
         branch: '',
         session: t.defaults.session,
         semester: t.defaults.semester || '',
-        students: [{ name: '', roll: '' }, { name: '', roll: '' }, { name: '', roll: '' }],
+        students: Array.from({ length: Math.min(3, t.maxStudents) }, () => ({ name: '', roll: '' })),
         supervisor: '',
         supervisorDesignation: '',
         supervisorPronoun: 'his',
@@ -104,6 +104,11 @@ import { editChapters } from './chapters.js';
     const out = Object.assign({}, base, s);
     out.details = Object.assign({}, base.details, s.details || {});
     if (!Array.isArray(out.details.students) || !out.details.students.length) out.details.students = base.details.students;
+    if (out.details.students.length > t.maxStudents) {
+      // Drop only unused rows when a new format has a smaller team limit.
+      const entered = out.details.students.filter(CF.hasStudent);
+      out.details.students = entered.length ? entered : base.details.students;
+    }
     out.sdg = Object.assign({}, base.sdg, s.sdg || {});
     out.contribution = Object.assign({}, base.contribution, s.contribution || {});
     ['symbols', 'abbreviations', 'paperPages', 'appendices'].forEach((k) => { if (!Array.isArray(out[k])) out[k] = []; });
@@ -167,6 +172,7 @@ import { editChapters } from './chapters.js';
   }
 
   function exportDraft() {
+    if (formatTimer) formatChanged(true);
     const name = (state.details.title || 'project-report').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'project-report';
     const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
     const a = h('a', { href: URL.createObjectURL(blob), download: `${name}-draft.json` });
@@ -407,9 +413,16 @@ import { editChapters } from './chapters.js';
 
   function detailsCard() {
     const d = state.details;
-    const studentsWrap = h('div', { class: 'students' });
+    const warning = h('p', { class: 'bad text-sm', role: 'status' });
+    const updateWarning = () => {
+      warning.textContent = teamIssue();
+      warning.hidden = !warning.textContent;
+    };
+    const studentsWrap = h('div', { class: 'students', oninput: updateWarning });
     const drawStudents = () => {
+      updateWarning();
       studentsWrap.replaceChildren(
+        warning,
         ...d.students.map((s, i) => h('div', { class: 'row-item' },
           h('div', { class: 'row-col', style: 'flex:2' }, i === 0 ? h('span', { class: 'field-label' }, 'Full name') : null, textInput(s, 'name', `Student ${i + 1}`)),
           h('div', { class: 'row-col' }, i === 0 ? h('span', { class: 'field-label' }, 'Roll number') : null, textInput(s, 'roll', 'Roll no.')),
@@ -619,12 +632,19 @@ import { editChapters } from './chapters.js';
     ].filter(Boolean);
   }
 
+  function teamIssue() {
+    return CF.teamLimitError(state.details.students, template.maxStudents);
+  }
+
   function reviewCard() {
+    const issue = teamIssue();
     const missing = missingDetails().map(label => ({ label, id: 'sec-details' }));
     missing.push(...steps.filter(st => st.id !== 'sec-details' && st.done && !st.done()));
     return card('sec-review', 'Review your report',
-      'Select Preview at the top to check your pages and download the PDF.',
-      missing.length
+      issue ? 'Check your team before previewing.' : 'Select Preview at the top to check your pages and download the PDF.',
+      issue ? h('div', { class: 'checklist warn' }, h('p', {}, issue),
+        h('button', { type: 'button', class: 'btn small', onclick: () => go('sec-details') }, 'Edit team'))
+        : missing.length
         ? h('div', { class: 'checklist warn' },
           h('p', {}, h('b', {}, `${missing.length} ${missing.length === 1 ? 'item is' : 'items are'} still empty.`),
             ' You can preview your draft at any time.'),
@@ -643,7 +663,7 @@ import { editChapters } from './chapters.js';
     let n = 0;
     steps = [
       ...(template.custom ? [{ id: 'sec-format', group: 'About your project', label: 'College format', build: formatCard, done: () => true }] : []),
-      { id: 'sec-details', group: 'About your project', label: 'Basic details', build: detailsCard, done: () => !!state.details.title && state.details.students.some((s) => s.name) },
+      { id: 'sec-details', group: 'About your project', label: 'Basic details', build: detailsCard, done: () => !!state.details.title && state.details.students.some((s) => s.name) && !teamIssue() },
       { id: 'sec-front', group: 'About your project', label: 'Abstract', build: frontCard, done: () => countWords(state.abstract) > 0 },
       ...template.chapters.map((tc) => {
         n += 1;
@@ -918,6 +938,25 @@ import { editChapters } from './chapters.js';
   function formatCard() {
     const f = state.customFormat;
     const changed = () => formatChanged();
+    const teamWarning = h('p', { class: 'bad text-sm span-2', role: 'status' });
+    const updateTeamWarning = (message) => {
+      teamWarning.textContent = message || CF.teamLimitError(state.details.students, f.maxStudents);
+      teamWarning.hidden = !teamWarning.textContent;
+    };
+    const teamLimit = h('input', {
+      type: 'number', class: 'num', value: f.maxStudents, min: '1', max: '10', step: '1', required: true,
+      oninput: ({ target }) => {
+        if (!target.validity.valid) return updateTeamWarning('Enter a whole number from 1 to 10.');
+        f.maxStudents = target.valueAsNumber;
+        updateTeamWarning();
+        changed();
+      },
+      onblur: ({ target }) => {
+        target.value = f.maxStudents;
+        updateTeamWarning();
+      },
+    });
+    updateTeamWarning();
     const txt = (obj, key, placeholder) => h('input', {
       type: 'text', value: obj[key] || '', placeholder: placeholder || '',
       oninput: (e) => { obj[key] = e.target.value; changed(); },
@@ -1007,7 +1046,8 @@ import { editChapters } from './chapters.js';
         field('University (affiliated to)', txt(f, 'university', 'Leave empty if none')),
         field('University city / state', txt(f, 'universityPlace', 'e.g. Pune, Maharashtra')),
         field('Degree', txt(f, 'degree', 'e.g. Bachelor of Technology')),
-        field('Students per team (max)', numInput(f, 'maxStudents', { min: '1', max: '10', step: '1' }, changed))),
+        field('Students per team (max)', teamLimit),
+        teamWarning),
       h('div', { class: 'logos' }, logo('college', 'College logo'), logo('university', 'University logo (optional)')),
 
       h('h3', { class: 'sub-h' }, 'Page and text'),
@@ -1023,7 +1063,7 @@ import { editChapters } from './chapters.js';
         field('Chapter heading (pt)', numInput(f, 'headingSize', { min: '10', max: '28' }, changed)),
         field('Section heading (pt)', numInput(f, 'subheadingSize', { min: '9', max: '22' }, changed)),
         field('Line spacing', numInput(f, 'lineSpacing', { min: '1', max: '3', step: '0.05' }, changed)),
-        field('Abstract word limit', numInput(f, 'abstractMax', { min: '50', max: '2000', step: '10' }, changed), null, 'span-2')),
+        field('Abstract word limit', numInput(f, 'abstractMax', { min: '50', max: '2000', step: '1' }, changed), null, 'span-2')),
 
       h('div', { class: 'format-chapters sub-h flex items-center justify-between' }, h('h3', {}, 'Chapters'), chapterButton()),
       h('p', { class: 'hint' }, 'List the default sections for each chapter, one per line. You can also edit sections as you write.'),
@@ -1118,6 +1158,17 @@ import { editChapters } from './chapters.js';
   }
 
   async function previewReport() {
+    if (formatTimer) formatChanged(true);
+    const issue = teamIssue();
+    if (issue) {
+      const answer = await ask({
+        title: 'Team limit exceeded', message: issue, actionLabel: 'Edit team',
+        secondaryLabel: template.custom ? 'Edit limit' : undefined,
+      });
+      if (answer === 'confirm') go('sec-details');
+      if (answer === 'secondary' && template.custom) go('sec-format');
+      return;
+    }
     const missing = missingDetails();
     if (missing.length) {
       const answer = await ask({

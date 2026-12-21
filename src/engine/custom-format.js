@@ -99,6 +99,7 @@
       const n = parseFloat(out[k]);
       out[k] = Number.isFinite(n) && n > 0 ? n : base[k];
     });
+    out.maxStudents = Math.min(10, Math.max(1, Math.round(out.maxStudents)));
     ['top', 'right', 'bottom', 'left'].forEach((k) => {
       const n = parseFloat(out.page[k]);
       out.page[k] = Number.isFinite(n) && n >= 0 ? n : base.page[k];
@@ -137,7 +138,7 @@
       },
       logos: { college: f.logos.college || '', university: f.logos.university || '' },
       degree: f.degree || 'Bachelor of Technology',
-      maxStudents: Math.round(f.maxStudents) || 4,
+      maxStudents: f.maxStudents,
       abstractMax: Math.round(f.abstractMax) || 250,
       branchSuggestions: [
         'Computer Science and Engineering', 'Information Technology', 'Electronics and Communication Engineering',
@@ -206,5 +207,16 @@
     return { ...base, chapters };
   }
 
-  window.CustomFormat = { blankFormat, normalizeFormat, templateFromFormat, resolveTemplate, FONTS, PLACEHOLDERS, DEFAULT_TEXT, SDG_TITLE, uid };
+  function hasStudent(student) {
+    return !!(String(student?.name ?? '').trim() || String(student?.roll ?? '').trim());
+  }
+
+  function teamLimitError(students, max) {
+    const count = Array.isArray(students) ? students.filter(hasStudent).length : 0;
+    return count > max
+      ? `Your team has ${count} students. This format allows ${max}. Update the team in Basic details before previewing.`
+      : '';
+  }
+
+  window.CustomFormat = { blankFormat, normalizeFormat, templateFromFormat, resolveTemplate, hasStudent, teamLimitError, FONTS, PLACEHOLDERS, DEFAULT_TEXT, SDG_TITLE, uid };
 })();

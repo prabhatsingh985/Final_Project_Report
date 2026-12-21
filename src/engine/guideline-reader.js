@@ -229,25 +229,25 @@
   function findSizes(text) {
     const out = {};
     const t = text.replace(/[ \t]+/g, ' ');
-    const re = /(?:font\s*size\s*(?:of|:|-|=)?\s*)?(\d{1,2}(?:\.\d)?)\s*-?\s*(pt\b|pts\b|points?\b|(?=\s*(?:for|in)\b)|)/gi;
+    const re = /(?:font\s*size\s*(?:of|:|-|=)?\s*)?(\d+(?:\.\d+)?)\s*-?\s*(pts?\b|points?\b)?/gi;
+    // Use the ranges offered by the format editor, independent of which
+    // heading the college wants to be larger.
+    const ranges = { body: [8, 16], heading: [10, 28], sub: [9, 22] };
+    const cls = (c) => (/sub[\s-]*(section|heading|title)|section (heading|title)|\d\.\d\s*heading/.test(c) ? 'sub'
+      : /chapter|main heading|heading|title/.test(c) ? 'heading'
+        : /text|body|paragraph|content|matter|normal|running/.test(c) ? 'body' : null);
     let x;
     let lastEnd = 0;
     while ((x = re.exec(t))) {
       const v = parseFloat(x[1]);
-      const isSize = /p/i.test(x[2]) || /font\s*size/i.test(x[0]);
+      const isSize = x[2] || /font\s*size/i.test(x[0]);
       const startCtx = Math.max(lastEnd, t.lastIndexOf('\n', x.index) + 1, x.index - 60);
-      const beforeCtx = t.slice(startCtx, x.index).toLowerCase();
-      const afterCtx = t.slice(re.lastIndex, re.lastIndex + 30).toLowerCase().split(/[,;.\n]/)[0];
+      const beforeCtx = t.slice(startCtx, x.index).toLowerCase().split(/[,;]|\band\b/).pop();
+      const afterCtx = t.slice(re.lastIndex, re.lastIndex + 40).toLowerCase().split(/[,;.\n\d]|\band\b/)[0];
       lastEnd = re.lastIndex;
       if (!isSize || !(v >= 8 && v <= 28)) continue;
-      const ctx = beforeCtx.split(/[,;]/).pop() || beforeCtx;
-      const cls = (c) => (/sub[\s-]*(section|heading|title)|section (heading|title)|\d\.\d\s*heading/.test(c) ? 'sub'
-        : /chapter|main heading|heading|title/.test(c) ? 'heading'
-          : /text|body|paragraph|content|matter|normal|running/.test(c) ? 'body' : null);
-      const k = cls(ctx) || cls(afterCtx);
-      if (k === 'heading' && v < 13) continue;
-      if (k === 'body' && v > 14) continue;
-      if (k && out[k] == null) out[k] = v;
+      const k = cls(beforeCtx) || cls(afterCtx);
+      if (k && out[k] == null && v >= ranges[k][0] && v <= ranges[k][1]) out[k] = v;
     }
     return out;
   }
@@ -272,7 +272,7 @@
     const chapterRe = /^(?:chapter|ch\.)\s*[-–:]?\s*(\d{1,2}|[ivx]{1,4})\b\s*[:.\-–—)]?\s*(.*)$/i;
     for (let i = 0; i < lines.length; i += 1) {
       const m = chapterRe.exec(lines[i]);
-      if (!m) continue;
+      if (!m || /^(?:must|should|shall|describes?|covers?|discusses?|contains?|includes?)\b/i.test(m[2])) continue;
       const n = /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : ROMAN[m[1].toLowerCase()];
       if (!n || n > 15) continue;
       let title = cleanTitle(m[2]);
@@ -292,7 +292,7 @@
       const k = parseInt(m[2], 10);
       if (!sm.has(k)) sm.set(k, titleCase(title));
     }
-    if (chapters.size < 2) return null;
+    if (!chapters.size) return null;
     return [...chapters.keys()].sort((a, b) => a - b).map((n) => ({
       title: chapters.get(n),
       subsections: subs.has(n) ? [...subs.get(n).keys()].sort((a, b) => a - b).map((k) => subs.get(n).get(k)) : [],
@@ -342,9 +342,11 @@
   }
 
   function findAbstractLimit(text) {
-    const m = /abstract[^.]{0,80}?(\d{3})\s*words/i.exec(text.replace(/\s+/g, ' '));
-    const v = m ? parseInt(m[1], 10) : 0;
-    return v >= 100 && v <= 1000 ? v : null;
+    // Read the entire count so 1200 or 1,200 can never be read as 200.
+    const m = /\babstract\b[^.]{0,80}?\b(\d[\d,]*)\s*[-–]?\s*words?\b/i.exec(text.replace(/\s+/g, ' '));
+    if (!m || !/^(?:\d+|\d,\d{3})$/.test(m[1])) return null;
+    const v = Number(m[1].replace(',', ''));
+    return v >= 50 && v <= 2000 ? v : null;
   }
 
   /*
@@ -418,7 +420,7 @@
         const old = f.chapters.find((o) => o.title.toLowerCase() === c.title.toLowerCase());
         return { id: old ? old.id : CF.uid(), title: c.title, subsections: c.subsections };
       });
-      found.push(`${chapters.length} chapters: ${chapters.map((c) => c.title).join(', ')}`);
+      found.push(`${chapters.length} ${chapters.length === 1 ? 'chapter' : 'chapters'}: ${chapters.map((c) => c.title).join(', ')}`);
     }
     if (/sustainable development goals|\bSDGs?\b/.test(text)) { f.sdg = true; found.push('An SDG chapter'); }
     const abs = findAbstractLimit(text);

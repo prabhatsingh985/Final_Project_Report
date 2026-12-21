@@ -46,7 +46,7 @@
     const state = withDefaults(rawState);
     const d = state.details;
     const st = t.style;
-    const students = d.students.filter((s) => s.name.trim() || s.roll.trim());
+    const students = d.students.filter(window.CustomFormat.hasStudent);
     // Names only in running text ("We A, B, C and D hereby declare…"); roll numbers go in the signature blocks.
     const studentsInline = joinAnd(students.filter((s) => s.name.trim()).map((s) => esc(s.name.trim())));
     const blank = (v, fallback) => (v && v.trim() ? esc(v.trim()) : fallback || '……………………');

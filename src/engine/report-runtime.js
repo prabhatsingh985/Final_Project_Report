@@ -121,6 +121,12 @@
       done = true; // keep this message up after Paged.js finishes its (empty) layout
       return;
     }
+    const issue = window.CustomFormat.teamLimitError(state.details?.students, template.maxStudents);
+    if (issue) {
+      fail(issue);
+      done = true;
+      return;
+    }
     const r = window.ReportRenderer.build(state, template);
     document.title = r.title;
     const style = document.createElement('style');
