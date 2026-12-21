@@ -92,6 +92,27 @@
     try { return JSON.parse(localStorage.getItem('project-report-maker.draft.v1') || 'null'); } catch (e) { return null; }
   }
 
+  // Measure at print size, independently of the preview window. Leave a small
+  // allowance for rounding when Paged.js converts physical units into pixels.
+  function fitTitlePage({ pageSize, margins }) {
+    const title = document.querySelector('.title-page');
+    const [width, height] = pageSize === 'Letter' ? ['8.5in', '11in'] : ['210mm', '297mm'];
+    title.style.width = `calc(${width} - ${margins.left} - ${margins.right} - 2px)`;
+    title.style.height = `calc(${height} - ${margins.top} - ${margins.bottom} - 3px)`;
+    const fits = () => title.clientWidth > 0 && title.clientHeight > 0
+      && title.scrollHeight <= title.clientHeight && title.scrollWidth <= title.clientWidth;
+
+    // Keep the original typography whenever it fits. Tighten leading before
+    // reducing cover text and logos together. Never clip or hide a student.
+    if (!fits()) title.style.lineHeight = '1.15';
+    for (let percent = 98; !fits() && percent >= 70; percent -= 2) {
+      title.style.setProperty('--cover-scale', percent / 100);
+    }
+    if (!fits()) return false;
+    title.style.removeProperty('width');
+    return true;
+  }
+
   function buildContent() {
     const state = loadDraft();
     const template = window.CustomFormat.resolveTemplate(state);
@@ -106,6 +127,11 @@
     style.textContent = r.css;
     document.head.appendChild(style);
     document.body.innerHTML = r.body;
+    if (!fitTitlePage(template.style)) {
+      document.body.replaceChildren();
+      fail('The cover does not fit on one page. Reduce the margins or shorten the title or college details, then preview again.');
+      done = true;
+    }
   }
 
   window.PagedConfig = { auto: true, before: buildContent, after: finish };

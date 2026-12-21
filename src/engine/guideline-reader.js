@@ -160,8 +160,8 @@
     return v;
   };
   const round = (n) => Math.round(n * 100) / 100;
-  const UNIT = '(inch(?:es)?|in\\b|"|”|cm|mm|centimet(?:er|re)s?)';
-  const NUM = '(\\d+(?:\\.\\d+)?|½|one|two)';
+  const UNIT = '(inch(?:es)?|in\\b|"|”|cm|mm|centimet(?:er|re)s?|millimet(?:er|re)s?)';
+  const NUM = '(\\d*\\.\\d+|\\d+|½|one|two)';
   const num = (s) => ({ '½': 0.5, one: 1, two: 2 }[String(s).toLowerCase()] ?? parseFloat(s));
 
   // Returns { top, right, bottom, left (any found), unit: 'in' | 'cm' | 'mm' } or null.
@@ -170,24 +170,39 @@
     const units = {};
     const sides = ['top', 'bottom', 'left', 'right'];
     const t = text.replace(/\s+/g, ' ');
-    const unitOf = (u) => { const x = u.toLowerCase(); return x.startsWith('c') ? 'cm' : x.startsWith('mm') ? 'mm' : 'in'; };
-    const set = (k, v, u) => { if (m[k] == null) { m[k] = num(v); units[k] = unitOf(u); } };
-    // "1.5 inch on the left", "2.5 cm at the top"
-    const before = new RegExp(`${NUM}\\s*${UNIT}\\s*(?:margin\\s*)?(?:on|at|from|for)?\\s*(?:the\\s*)?(top|bottom|left|right)\\b`, 'gi');
-    // "Left margin: 1.5 inch", "left – 1.5"" (the gap may not run on into another rule)
-    const after = new RegExp(`\\b(top|bottom|left|right)\\b(?:(?!\\band\\b|,|\\bother\\b)[^.\\d;]){0,30}?${NUM}\\s*${UNIT}`, 'gi');
-    let x;
-    while ((x = before.exec(t))) set(x[3].toLowerCase(), x[1], x[2]);
-    while ((x = after.exec(t))) set(x[1].toLowerCase(), x[2], x[3]);
-    // "1 inch on all sides", "margins of 2.5 cm all around", "1" on the other sides"
-    const all = new RegExp(`margins?[^.]{0,40}?${NUM}\\s*${UNIT}[^.]{0,30}?(all|each|every)\\s*(sides|around|edges)?`, 'i').exec(t)
-      || new RegExp(`${NUM}\\s*${UNIT}[^.]{0,20}?(on|from|at)\\s*(all|the other|the remaining|other|remaining)\\s*(four\\s*|three\\s*)?sides`, 'i').exec(t);
-    if (all) sides.forEach((k) => set(k, all[1], all[2]));
-    // keep only believable page margins
-    for (const k of Object.keys(m)) {
-      const inches = toInches(m[k], units[k]);
-      if (!(inches > 0.2 && inches < 3)) { delete m[k]; delete units[k]; }
+    function set(side, value, unit) {
+      const u = /^c/i.test(unit) ? 'cm' : /^m/i.test(unit) ? 'mm' : 'in';
+      const v = num(value);
+      const inches = toInches(v, u);
+      if (m[side] != null || inches <= 0.2 || inches >= 3) return;
+      m[side] = v;
+      units[side] = u;
     }
+
+    // Consume each measurement once, even when a PDF flattens adjacent rows
+    // into "Left margin: 3 cm Right margin: 2 cm".
+    const side = '(?:' + sides.join('|') + ')';
+    const separator = '\\s*(?:,\\s*(?:and\\s+)?|and\\s+|[&/]\\s*)';
+    const labels = '\\b(' + side + '(?:' + separator + side + '){0,3})\\b';
+    const value = NUM + '\\s*' + UNIT;
+    const assignment = '\\s*(?:-?\\s*hand\\s*)?(?:side\\s*)?(?:margins?\\s*)?(?:of|is|are|should be|must be|[:=–—-])?\\s*';
+    const placement = '\\s*(?:margins?\\s*)?(?:(?:on|at|from|for)\\s+)?(?:the\\s+)?';
+    const labelFirst = labels + assignment + value;
+    const valueFirst = value + placement + labels;
+    const pair = new RegExp(labelFirst + '|' + valueFirst, 'gi');
+    for (const match of t.matchAll(pair)) {
+      const [, names, amount, unit, leadingAmount, leadingUnit, trailingNames] = match;
+      const group = (names || trailingNames).toLowerCase();
+      for (const name of sides) {
+        if (group.includes(name)) set(name, amount || leadingAmount, unit || leadingUnit);
+      }
+    }
+
+    // Apply shared defaults only to sides without an explicit rule.
+    const shared = '(?:all\\s+)?(?:all|each|every|other|remaining)\\s*(?:four\\s*|three\\s*)?(?:sides?|around|edges?)';
+    const all = new RegExp(value + placement + shared, 'i').exec(t)
+      || new RegExp(shared + assignment + value, 'i').exec(t);
+    if (all) sides.forEach((k) => set(k, all[1], all[2]));
     if (!Object.keys(m).length) return null;
     const used = [...new Set(Object.values(units))];
     if (used.length === 1) return Object.assign(m, { unit: used[0] });
@@ -369,15 +384,18 @@
       ['top', 'right', 'bottom', 'left'].forEach((k) => {
         if (margins && margins[k] != null) f.page[k] = margins[k];
         else if (measured.margins && measured.margins[k] != null) f.page[k] = conv(measured.margins[k]);
-        else f.page[k] = conv(f.page[k]);
+        else if (f.page.unit !== unit) f.page[k] = conv(toInches(f.page[k], f.page.unit));
       });
       f.page.unit = unit;
-      const u = unit === 'in' ? 'in' : unit;
-      found.push(`Margins: top ${f.page.top} ${u}, bottom ${f.page.bottom} ${u}, left ${f.page.left} ${u}, right ${f.page.right} ${u}`);
+      found.push(`Margins: top ${f.page.top} ${unit}, bottom ${f.page.bottom} ${unit}, left ${f.page.left} ${unit}, right ${f.page.right} ${unit}`);
     }
-    const letter = /\bletter\s*(size|paper)\b/i.test(text) && !/\bA4\b/.test(text);
-    if (letter || measured.size) { f.page.size = letter ? 'Letter' : measured.size; }
-    if (/\bA4\b/.test(text) || measured.size || letter) found.push(`Paper size: ${f.page.size}`);
+    const paper = /\bA4\b/i.test(text) ? 'A4'
+      : /\bletter\s*(size|paper)\b|\bpaper\s*(?:size)?\s*[:=-]?\s*(?:US\s+)?letter\b/i.test(text) ? 'Letter'
+        : measured.size;
+    if (paper) {
+      f.page.size = paper;
+      found.push(`Paper size: ${paper}`);
+    }
     // type
     const font = findFont(text) || (measured.font && FONT_NAMES.find((n) => n.toLowerCase() === measured.font.toLowerCase())) || measured.font;
     if (font) { f.font = font; found.push(`Font: ${font}`); }

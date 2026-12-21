@@ -221,11 +221,16 @@ test('mobile chapter editor can cancel, remove all chapters and rebuild an uploa
 
 test('read PDF guidelines on demand and pass custom settings to the preview', async ({ page, context }) => {
   const sample = await context.newPage();
-  await sample.setContent('<p>Use Arial, 12 pt, with 1.5 line spacing. Paper size A4.</p>');
+  await sample.setContent('<p>Use Arial, 12 pt, with 1.5 line spacing. Paper size A4.<br>Left margin: 3 cm<br>Right margin: 2 cm<br>Top margin: 2.5 cm<br>Bottom margin: 1.8 cm</p>');
   const buffer = await sample.pdf();
   await sample.close();
   await page.locator('#guidelines input').setInputFiles({ name: 'guideline.pdf', mimeType: 'application/pdf', buffer });
   await expect(page.locator('.found')).toContainText('Arial');
+  await expect(page.getByLabel('Margins in')).toHaveValue('cm');
+  await expect(page.getByLabel('Left margin')).toHaveValue('3');
+  await expect(page.getByLabel('Right margin')).toHaveValue('2');
+  await expect(page.getByLabel('Top margin')).toHaveValue('2.5');
+  await expect(page.getByLabel('Bottom margin')).toHaveValue('1.8');
   await page.getByLabel('College name').fill('City Institute of Technology');
   await expect(page.locator('#save-status')).toHaveText('✓ Saved');
   await page.locator('.step-nav .primary').click();
@@ -244,6 +249,63 @@ test('read PDF guidelines on demand and pass custom settings to the preview', as
   await page.getByRole('link', { name: 'Back to editor' }).click();
   await expect(page).toHaveURL('/editor/');
   await expect(page.getByLabel('Project title')).toHaveValue('Custom report');
+});
+
+test('margin pairs stay together and partial uploads preserve existing dimensions', async ({ page }) => {
+  const pages = await page.evaluate(async () => {
+    const read = async (text, start) => {
+      const file = new File([text], 'guidelines.txt', { type: 'text/plain' });
+      return (await window.GuidelineReader.readGuidelines([file], start)).format;
+    };
+    const original = await read('Paper size: Letter. Left: 3 cm Right: 2 cm Top: 2.2 cm Bottom: 2.4 cm');
+    const partial = await read('A4. Right margin: 1.8 cm', original);
+    const converted = await read('25 mm on the bottom', partial);
+    const grouped = await read('Left margin: 1.5 inches. Top, right and bottom: 1 inch.');
+    const mixed = await read('1 inch on all sides except 38.1 mm on the left.');
+    return [original, partial, converted, grouped, mixed].map(f => f.page);
+  });
+  expect(pages[0]).toEqual({ size: 'Letter', unit: 'cm', top: 2.2, bottom: 2.4, left: 3, right: 2 });
+  expect(pages[1]).toEqual({ ...pages[0], size: 'A4', right: 1.8 });
+  expect(pages[2]).toEqual({ size: 'A4', unit: 'mm', top: 22, bottom: 25, left: 30, right: 18 });
+  expect(pages[3]).toEqual({ size: 'A4', unit: 'in', top: 1, bottom: 1, left: 1.5, right: 1 });
+  expect(pages[4]).toEqual(pages[3]);
+});
+
+test('a two-logo Letter cover keeps all students and the session on page one', async ({ page }) => {
+  const logo = async name => 'data:image/png;base64,' + (await readFile('public/assets/its/' + name)).toString('base64');
+  const format = {
+    college: 'River College', university: 'Delta University', universityPlace: 'Pune',
+    logos: { college: await logo('its-logo.png'), university: await logo('aktu-logo.png') },
+    page: { size: 'Letter', unit: 'mm', top: 22, bottom: 20, left: 32, right: 18 },
+    font: 'Georgia', bodySize: 13, headingSize: 20, subheadingSize: 15, lineSpacing: 2,
+    maxStudents: 10,
+  };
+  const details = {
+    title: 'A study of navigation and accessible transport across university campuses',
+    branch: 'Computer Science and Engineering', supervisor: 'Dr. Smith', session: 'June 2026',
+    students: Array.from({ length: 10 }, (_, i) => ({ name: 'Student ' + (i + 1), roll: 'R' + (i + 1) })),
+  };
+  const draft = { v: 1, college: 'custom', customFormat: format, details };
+  await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [storageKey, draft]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/preview/');
+  const { first, pageBox } = await checkCover(page);
+  expect(pageBox).toEqual([0, 0, 612, 792]); // Letter, in PDF points
+  expect(first).toContain('DELTA UNIVERSITY PUNE');
+  expect(first).toContain('SESSION: June 2026');
+  for (const student of details.students) expect(first).toContain(student.name + ' (' + student.roll + ')');
+  await expect(page.locator('.pagedjs_page').first().locator('.tp-logo')).toHaveCount(2);
+  const headingPx = await page.locator('.chapter-title').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(headingPx * 72 / 96).toBeCloseTo(format.headingSize, 1);
+});
+
+test('impossible margins show a recoverable warning instead of a clipped PDF', async ({ page }) => {
+  const draft = { v: 1, college: 'custom', customFormat: { page: { unit: 'in', top: 6, bottom: 6 } } };
+  await page.evaluate(([key, data]) => localStorage.setItem(key, JSON.stringify(data)), [storageKey, draft]);
+  await page.goto('/preview/');
+  await expect(page.locator('.rp-reason')).toContainText('Reduce the margins');
+  await expect(page.getByRole('link', { name: 'Back to editor' })).toBeVisible();
+  await expect(page.locator('.rp-toolbar')).toHaveCount(0);
 });
 
 test('file picker error leaves the drop zone available for a replacement guideline', async ({ page }) => {
@@ -332,22 +394,24 @@ async function checkCover(preview) {
   await expect(preview.locator('[data-pg-for="ch-1"]')).toHaveText('1');
   // Read the printed document as well. Screen layout and print layout can differ.
   const pdf = await preview.pdf({ preferCSSPageSize: true });
-  const texts = await preview.evaluate(async data => {
+  const { texts, pageBox } = await preview.evaluate(async data => {
     const pdfjs = await import('/js/vendor/pdfjs/pdf.min.js');
     pdfjs.GlobalWorkerOptions.workerSrc = '/js/vendor/pdfjs/pdf.worker.min.js';
     const doc = await pdfjs.getDocument({ data: Uint8Array.from(atob(data), c => c.charCodeAt(0)), isEvalSupported: false }).promise;
+    const pageBox = (await doc.getPage(1)).view;
     const result = [];
     for (const n of [1, 2]) {
       const text = await (await doc.getPage(n)).getTextContent();
       result.push(text.items.map(item => item.str).join(' ').replace(/\s+/g, ' ').trim());
     }
     await doc.destroy();
-    return result;
+    return { texts: result, pageBox };
   }, pdf.toString('base64'));
   expect(texts[0]).toMatch(/PROJECT REPORT/);
   expect(texts[0]).not.toContain('Download PDF');
   // Chromium can emit the Roman footer before the heading in PDF text order.
   expect(texts[1]).toMatch(/^(?:i )?DECLARATION/);
+  return { first: texts[0], pageBox };
 }
 
 test('legacy bookmarks, browser history and the single preview action', async ({ page }) => {

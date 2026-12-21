@@ -13,20 +13,28 @@ img { max-width: 100%; }
 .front, .chapter, .back { break-before: page; }
 
 /* ---------- title page ---------- */
-/* height = A4 (11.69in) minus top and bottom margins, with a little slack */
-.title-page { display: flex; flex-direction: column; justify-content: space-between; height: 9.5in;
-  text-align: center; font-weight: bold; line-height: 1.3; }
-.tp-a, .tp-report { font-size: 16pt; }
-.tp-on { font-size: 14pt; margin-top: 8pt; }
-.tp-title { font-size: 18pt; margin-top: 10pt; }
-.tp-14 { font-size: 14pt; }
-.tp-12 { font-size: 12pt; }
-.tp-degree { font-size: 18pt; }
-.tp-in { font-size: 11pt; }
-.tp-branch { font-size: 16pt; }
-.tp-students { font-size: 14pt; margin-top: 2pt; }
-.tp-under { font-size: 16pt; }
-.tp-logo { display: block; height: 1in; width: auto; margin: 0 auto 8pt; }
+/* The preview measures this at the printable width before pagination. */
+.title-page {
+  --cover-scale: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  row-gap: 4pt;
+  text-align: center;
+  font-weight: bold;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.tp-group { flex: none; }
+.tp-a, .tp-report, .tp-branch, .tp-under { font-size: calc(16pt * var(--cover-scale)); }
+.tp-on, .tp-14, .tp-students { font-size: calc(14pt * var(--cover-scale)); }
+.tp-title, .tp-degree { font-size: calc(18pt * var(--cover-scale)); }
+.tp-12 { font-size: calc(12pt * var(--cover-scale)); }
+.tp-in { font-size: calc(11pt * var(--cover-scale)); }
+.tp-on { margin-top: 8pt; }
+.tp-title { margin-top: 10pt; }
+.tp-students { margin-top: 2pt; }
+.tp-logo { display: block; height: calc(1in * var(--cover-scale)); width: auto; object-fit: contain; margin: 0 auto 8pt; }
 .tp-logo + div { margin-top: 2pt; }
 .tp-group div + .tp-logo { margin-top: 14pt; }
 
